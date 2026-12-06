@@ -129,11 +129,18 @@ export default function HomeScreen() {
       </View>
 
       {user.role === 'admin' ? (
-        <Link href="/lecturer-approvals" asChild>
-          <Pressable style={styles.browseButton}>
-            <Text style={styles.browseButtonText}>Lecturer approvals</Text>
-          </Pressable>
-        </Link>
+        <>
+          <Link href="/manage-users" asChild>
+            <Pressable accessibilityRole="button" style={styles.browseButton}>
+              <Text style={styles.browseButtonText}>Manage users</Text>
+            </Pressable>
+          </Link>
+          <Link href="/lecturer-approvals" asChild>
+            <Pressable accessibilityRole="button" style={styles.browseButton}>
+              <Text style={styles.browseButtonText}>Lecturer approvals</Text>
+            </Pressable>
+          </Link>
+        </>
       ) : null}
 
       <View style={styles.sectionHeader}>
