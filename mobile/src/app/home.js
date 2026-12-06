@@ -128,6 +128,14 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      {user.role === 'admin' ? (
+        <Link href="/lecturer-approvals" asChild>
+          <Pressable style={styles.browseButton}>
+            <Text style={styles.browseButtonText}>Lecturer approvals</Text>
+          </Pressable>
+        </Link>
+      ) : null}
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
           {user.role === 'student' ? 'My courses' : 'Courses'}

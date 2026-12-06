@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import ErrorState from '../../components/ErrorState';
 import KeyboardForm from '../../components/KeyboardForm';
 import LoadingState from '../../components/LoadingState';
-import AssignmentCreateForm from '../../features/assignments/components/AssignmentCreateForm';
+import AssignmentForm from '../../features/assignments/components/AssignmentForm';
 import StudentSubmissionForm from '../../features/assignments/components/StudentSubmissionForm';
 import SubmissionReviewCard from '../../features/assignments/components/SubmissionReviewCard';
 import { isCourseManager } from '../../features/courses/courseAccess';
@@ -15,6 +15,7 @@ import {
   deleteAssignment as deleteAssignmentRequest,
   getAssignmentSubmissions,
   getCourseAssignments,
+  updateAssignment,
 } from '../../services/assignmentService';
 import getErrorMessage from '../../utils/getErrorMessage';
 import getRouteParam from '../../utils/getRouteParam';
@@ -31,6 +32,7 @@ export default function CourseAssignmentsScreen() {
   const [expandedId, setExpandedId] = useState('');
   const [loadingSubmissionsId, setLoadingSubmissionsId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
+  const [editingId, setEditingId] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -101,6 +103,22 @@ export default function CourseAssignmentsScreen() {
     }
   };
 
+  const saveAssignment = async (assignmentId, changes) => {
+    setSaving(true);
+    setMessage('');
+    try {
+      const { data } = await updateAssignment(assignmentId, changes);
+      setAssignments((current) => current
+        .map((assignment) => assignment._id === assignmentId ? data : assignment)
+        .sort((first, second) => new Date(first.dueDate) - new Date(second.dueDate)));
+      setEditingId('');
+      setMessage('Assignment updated.');
+      return true;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const deleteAssignment = async (assignmentId) => {
     setSaving(true);
     setMessage('');
@@ -129,14 +147,27 @@ export default function CourseAssignmentsScreen() {
       <Link href={`/course/${courseId}`} style={styles.textButtonLabel}>‹ Back to course</Link>
       <Text style={styles.title}>Assignments</Text>
       <Text style={styles.courseDescription}>{course?.title}</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
 
       {isManager ? (
-        <AssignmentCreateForm onCreate={createAssignment} saving={saving} />
+        <AssignmentForm onSave={createAssignment} saving={saving} />
       ) : null}
 
       {assignments.length === 0 ? <Text style={styles.message}>No assignments have been added yet.</Text> : null}
       {assignments.map((assignment) => {
+        if (isManager && editingId === assignment._id) {
+          return (
+            <View key={assignment._id} style={styles.courseCard}>
+              <AssignmentForm
+                assignment={assignment}
+                onSave={(changes) => saveAssignment(assignment._id, changes)}
+                onCancel={() => setEditingId('')}
+                saving={saving}
+              />
+            </View>
+          );
+        }
+
         const submission = assignment.mySubmission;
         const deadlinePassed = currentTime > new Date(assignment.dueDate).getTime();
         return (
@@ -148,6 +179,17 @@ export default function CourseAssignmentsScreen() {
 
             {isManager ? (
               <View>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.secondaryButton}
+                  disabled={saving}
+                  onPress={() => {
+                    setConfirmDeleteId('');
+                    setEditingId(assignment._id);
+                  }}
+                >
+                  <Text style={styles.secondaryButtonText}>Edit assignment</Text>
+                </Pressable>
                 <Pressable style={styles.secondaryAction} onPress={() => loadSubmissions(assignment._id)}>
                   <Text style={styles.secondaryButtonText}>
                     {loadingSubmissionsId === assignment._id
@@ -168,7 +210,7 @@ export default function CourseAssignmentsScreen() {
                     </View>
                   </View>
                 ) : (
-                  <Pressable style={styles.secondaryAction} onPress={() => setConfirmDeleteId(assignment._id)}>
+                  <Pressable style={styles.secondaryAction} disabled={saving} onPress={() => setConfirmDeleteId(assignment._id)}>
                     <Text style={styles.dangerButtonText}>Delete assignment</Text>
                   </Pressable>
                 )}
