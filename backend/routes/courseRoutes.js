@@ -3,7 +3,7 @@ const {
     createCourse, getCourses, getCourse, updateCourse, deleteCourse,
 } = require('../controllers/courseController');
 const { enrol, unenrol, getCourseStudents, getMyCourses } = require('../controllers/enrolmentController');
-const { addMaterial, getMaterials, deleteMaterial } = require('../controllers/materialController');
+const { addMaterial, getMaterials, getMaterialFile, deleteMaterial } = require('../controllers/materialController');
 const { createQuiz, getQuizzes } = require('../controllers/quizController');
 const { createAssignment, getAssignments } = require('../controllers/assignmentController');
 const upload = require('../middleware/uploadMiddleware');
@@ -40,6 +40,7 @@ router
     .get(getMaterials) //owner, admin or enrolled students
     .post(authorize(['lecturer', 'admin']), upload.single('file'), addMaterial);
 
+router.get('/:id/materials/:materialId/file', getMaterialFile);
 router.delete('/:id/materials/:materialId', authorize(['lecturer', 'admin']), deleteMaterial);
 
 //quizzes

@@ -2,7 +2,7 @@ const Course = require('../models/Course');
 const Enrolment = require('../models/Enrolment');
 const Material = require('../models/Material');
 const Quiz = require('../models/Quiz');
-const cloudinary = require('../config/cloudinary');
+const { deleteDocument } = require('../utils/documentFiles');
 const { canManage } = require('../utils/permissions');
 const QuizAttempt = require('../models/QuizAttempt');
 const Assignment = require('../models/Assignment');
@@ -80,7 +80,7 @@ const deleteCourse = async (req, res) => {
     // cascade delete: remove Cloudinary files, materials and enrolments so none are left orphaned
     const materials = await Material.find({ course: course._id });
     for (const m of materials) {
-        if (m.publicId) await cloudinary.uploader.destroy(m.publicId, { resource_type: 'raw' });
+        if (m.publicId) await deleteDocument(m);
     }
     const quizIds = await Quiz.find({ course: course._id }).distinct('_id');
     await QuizAttempt.deleteMany({ quiz: { $in: quizIds } });
@@ -92,7 +92,7 @@ const deleteCourse = async (req, res) => {
     const assignmentSubmissions = await AssignmentSubmission.find({ assignment: { $in: assignmentIds } });
     for (const submission of assignmentSubmissions) {
         if (submission.publicId) {
-            await cloudinary.uploader.destroy(submission.publicId, { resource_type: 'raw' });
+            await deleteDocument(submission);
         }
     }
     await AssignmentSubmission.deleteMany({ assignment: { $in: assignmentIds } });

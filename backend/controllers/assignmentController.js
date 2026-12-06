@@ -1,9 +1,11 @@
 const Assignment = require('../models/Assignment');
 const AssignmentSubmission = require('../models/AssignmentSubmission');
 const Course = require('../models/Course');
-const cloudinary = require('../config/cloudinary');
+const { authenticated, cleanFileName, documentMetadata, sendDocument, deleteDocument } = require('../utils/documentFiles');
 const uploadToCloudinary = require('../utils/uploadToCloudinary');
 const { canManage, canView } = require('../utils/permissions');
+
+const submissionResponse = (submission) => documentMetadata(submission, 'fileUrl');
 
 const getCourseForUser = async (courseId, user) => {
   const course = await Course.findById(courseId);
@@ -42,7 +44,7 @@ const getAssignments = async (req, res) => {
     course: course._id,
     student: req.user._id,
   });
-  const byAssignment = new Map(submissions.map((item) => [String(item.assignment), item]));
+  const byAssignment = new Map(submissions.map((item) => [String(item.assignment), submissionResponse(item)]));
   res.status(200).json(assignments.map((item) => ({
     ...item.toObject(),
     mySubmission: byAssignment.get(String(item._id)) || null,
@@ -82,7 +84,7 @@ const deleteAssignment = async (req, res) => {
   const submissions = await AssignmentSubmission.find({ assignment: assignment._id });
   for (const submission of submissions) {
     if (submission.publicId) {
-      await cloudinary.uploader.destroy(submission.publicId, { resource_type: 'raw' });
+      await deleteDocument(submission);
     }
   }
   await AssignmentSubmission.deleteMany({ assignment: assignment._id });
@@ -114,13 +116,14 @@ const submitAssignment = async (req, res) => {
     const result = await uploadToCloudinary(req.file.buffer, `lms/${course.code}/submissions`);
     changes.fileUrl = result.secure_url;
     changes.publicId = result.public_id;
-    changes.fileName = req.file.originalname;
+    changes.fileName = cleanFileName(req.file.originalname);
+    changes.deliveryType = authenticated;
   }
 
   if (existing) {
     const replacingFile = Boolean(req.file) || Boolean(changes.text && existing.publicId);
     if (replacingFile && existing.publicId) {
-      await cloudinary.uploader.destroy(existing.publicId, { resource_type: 'raw' });
+      await deleteDocument(existing);
     }
     if (req.file) {
       Object.assign(existing, changes);
@@ -129,12 +132,13 @@ const submitAssignment = async (req, res) => {
       existing.fileUrl = undefined;
       existing.publicId = undefined;
       existing.fileName = undefined;
+      existing.deliveryType = undefined;
     } else {
       existing.text = changes.text;
     }
     Object.assign(existing, { submittedAt: new Date(), grade: undefined, feedback: '', gradedBy: undefined, gradedAt: undefined });
     await existing.save();
-    return res.status(200).json(existing);
+    return res.status(200).json(submissionResponse(existing));
   }
 
   const submission = await AssignmentSubmission.create({
@@ -143,7 +147,7 @@ const submitAssignment = async (req, res) => {
     student: req.user._id,
     ...changes,
   });
-  res.status(201).json(submission);
+  res.status(201).json(submissionResponse(submission));
 };
 
 const getMySubmission = async (req, res) => {
@@ -155,7 +159,7 @@ const getMySubmission = async (req, res) => {
   }
   const submission = await AssignmentSubmission.findOne({ assignment: assignment._id, student: req.user._id });
   if (!submission) return res.status(404).json({ message: 'No submission yet' });
-  res.status(200).json(submission);
+  res.status(200).json(submissionResponse(submission));
 };
 
 const getSubmissions = async (req, res) => {
@@ -167,7 +171,20 @@ const getSubmissions = async (req, res) => {
   const submissions = await AssignmentSubmission.find({ assignment: assignment._id })
     .populate('student', 'name email')
     .sort({ submittedAt: 1 });
-  res.status(200).json(submissions);
+  res.status(200).json(submissions.map(submissionResponse));
+};
+
+const getSubmissionFile = async (req, res) => {
+  const submission = await AssignmentSubmission.findById(req.params.submissionId).populate('course');
+  if (!submission?.course) return res.status(404).json({ message: 'Submission not found' });
+
+  const ownsSubmission = req.user.role === 'student' && submission.student.equals(req.user._id);
+  if (!canManage(submission.course, req.user) &&
+      !(ownsSubmission && await canView(submission.course, req.user))) {
+    return res.status(403).json({ message: 'You do not have access to this submission' });
+  }
+
+  await sendDocument(req, res, submission, submission.fileUrl);
 };
 
 const gradeSubmission = async (req, res) => {
@@ -189,7 +206,7 @@ const gradeSubmission = async (req, res) => {
   submission.gradedBy = req.user._id;
   submission.gradedAt = new Date();
   await submission.save();
-  res.status(200).json(submission);
+  res.status(200).json(submissionResponse(submission));
 };
 
 module.exports = {
@@ -202,4 +219,5 @@ module.exports = {
   getMySubmission,
   getSubmissions,
   gradeSubmission,
+  getSubmissionFile,
 };

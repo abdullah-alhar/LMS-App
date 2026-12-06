@@ -1,11 +1,13 @@
 const Course = require('../models/Course');
 const Material = require('../models/Material');
-const cloudinary = require('../config/cloudinary');
+const { authenticated, cleanFileName, documentMetadata, sendDocument, deleteDocument } = require('../utils/documentFiles');
 const uploadToCloudinary = require('../utils/uploadToCloudinary');
 const { canManage, canView } = require('../utils/permissions');
 
 const youtubePattern = /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/;
 const linkPattern = /^https?:\/\/\S+$/;
+const materialResponse = (material) =>
+  material.type === 'file' ? documentMetadata(material, 'url') : material;
 
 // POST /api/courses/:id/materials
 const addMaterial = async (req, res) => {
@@ -26,7 +28,8 @@ const addMaterial = async (req, res) => {
     const result = await uploadToCloudinary(req.file.buffer, `lms/${course.code}`);
     data.url = result.secure_url;
     data.publicId = result.public_id;
-    data.fileName = req.file.originalname;
+    data.fileName = cleanFileName(req.file.originalname);
+    data.deliveryType = authenticated;
   } else if (type === 'video') {
     if (!youtubePattern.test(url || '')) {
       return res.status(400).json({ message: 'Please give a valid YouTube link' });
@@ -40,7 +43,7 @@ const addMaterial = async (req, res) => {
   }
 
   const material = await Material.create(data);
-  res.status(201).json(material);
+  res.status(201).json(materialResponse(material));
 };
 
 // GET /api/courses/:id/materials
@@ -52,7 +55,23 @@ const getMaterials = async (req, res) => {
   }
 
   const materials = await Material.find({ course: course._id }).sort({ createdAt: 1 });
-  res.status(200).json(materials);
+  res.status(200).json(materials.map(materialResponse));
+};
+
+const getMaterialFile = async (req, res) => {
+  const course = await Course.findById(req.params.id);
+  if (!course) return res.status(404).json({ message: 'Course not found' });
+  if (!(await canView(course, req.user))) {
+    return res.status(403).json({ message: 'Enrol in this course to see its materials' });
+  }
+
+  const material = await Material.findOne({
+    _id: req.params.materialId,
+    course: course._id,
+    type: 'file',
+  });
+  if (!material) return res.status(404).json({ message: 'File not found' });
+  await sendDocument(req, res, material, material.url);
 };
 
 // DELETE /api/courses/:id/materials/:materialId
@@ -65,10 +84,10 @@ const deleteMaterial = async (req, res) => {
   }
 
   if (material.publicId) {
-    await cloudinary.uploader.destroy(material.publicId, { resource_type: 'raw' });
+    await deleteDocument(material);
   }
   await material.deleteOne();
   res.status(200).json({ message: 'Material deleted' });
 };
 
-module.exports = { addMaterial, getMaterials, deleteMaterial };
+module.exports = { addMaterial, getMaterials, getMaterialFile, deleteMaterial };

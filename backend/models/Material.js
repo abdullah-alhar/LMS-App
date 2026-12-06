@@ -16,6 +16,7 @@ const materialSchema = new mongoose.Schema(
     },
     url: { type: String, required: true },
     publicId: { type: String },   // Cloudinary's id, needed to delete the file later
+    deliveryType: String,
     fileName: { type: String },
     uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },

@@ -8,6 +8,7 @@ const assignmentSubmissionSchema = new mongoose.Schema(
     text: { type: String, trim: true, maxlength: 10000 },
     fileUrl: String,
     publicId: String,
+    deliveryType: String,
     fileName: String,
     submittedAt: { type: Date, default: Date.now },
     grade: { type: Number, min: 0 },
