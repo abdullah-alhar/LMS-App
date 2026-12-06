@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Linking from 'expo-linking';
 import AppButton from '../../../components/AppButton';
+import DocumentActions from '../../../components/DocumentActions';
 import { DOCUMENT_MIME_TYPES, MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_MB } from '../../../constants/documentTypes';
 import { addCourseMaterial, deleteCourseMaterial, getCourseMaterials } from '../../../services/courseService';
 import getErrorMessage from '../../../utils/getErrorMessage';
@@ -147,9 +148,13 @@ export default function CourseMaterialsSection({ courseId, isManager }) {
           <Text style={styles.materialType}>{material.type.toUpperCase()}</Text>
           <Text style={styles.courseTitle}>{material.title}</Text>
           {material.fileName ? <Text style={styles.courseLecturer}>{material.fileName}</Text> : null}
-          <Pressable accessibilityRole="link" style={styles.textButton} onPress={() => openMaterial(material.url)}>
-            <Text style={styles.textButtonLabel}>Open material</Text>
-          </Pressable>
+          {material.type === 'file' ? (
+            <DocumentActions document={{ kind: 'material', courseId, id: material._id, name: material.fileName || 'Course document' }} />
+          ) : (
+            <Pressable accessibilityRole="link" style={styles.textButton} onPress={() => openMaterial(material.url)}>
+              <Text style={styles.textButtonLabel}>Open material</Text>
+            </Pressable>
+          )}
           {isManager ? (
             <Pressable
               accessibilityRole="button"

@@ -128,6 +128,12 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <Link href="/downloads" asChild>
+        <Pressable accessibilityRole="button" style={styles.browseButton}>
+          <Text style={styles.browseButtonText}>Downloads</Text>
+        </Pressable>
+      </Link>
+
       {user.role === 'admin' ? (
         <>
           <Link href="/manage-users" asChild>

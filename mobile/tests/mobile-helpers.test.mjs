@@ -3,6 +3,7 @@ import test from 'node:test';
 import getRouteParam from '../src/utils/getRouteParam.js';
 import getErrorMessage from '../src/utils/getErrorMessage.js';
 import { isCourseManager } from '../src/features/courses/courseAccess.js';
+import { documentEndpoint, isPdf } from '../src/features/documents/documentPaths.js';
 
 test('route params use the first value when Expo Router returns an array', () => {
   assert.equal(getRouteParam(['course-1', 'ignored']), 'course-1');
@@ -25,4 +26,19 @@ test('API errors prefer the server message and otherwise use a useful fallback',
   assert.equal(getErrorMessage({ response: { data: { message: 'Wrong key' } } }, 'Could not enrol'), 'Wrong key');
   assert.equal(getErrorMessage({ message: 'offline' }, 'Could not enrol'), 'Could not enrol: offline');
   assert.equal(getErrorMessage({}, 'Could not enrol'), 'Could not enrol');
+});
+
+test('file actions request only the LMS material and submission endpoints', () => {
+  const id = 'a'.repeat(24);
+  const courseId = 'b'.repeat(24);
+  assert.equal(documentEndpoint({ kind: 'material', id, courseId }), `/courses/${courseId}/materials/${id}/file`);
+  assert.equal(documentEndpoint({ kind: 'submission', id }), `/assignments/submissions/${id}/file`);
+  assert.throws(() => documentEndpoint({ kind: 'submission', id: 'https://example.test/file.pdf' }));
+  assert.throws(() => documentEndpoint({ kind: 'material', id }));
+});
+
+test('PDF preview is offered only for PDF filenames', () => {
+  assert.equal(isPdf('Program Transfer Form.PDF'), true);
+  assert.equal(isPdf('Transfer Form.docx'), false);
+  assert.equal(isPdf('Transfer Form.pdf.pptx'), false);
 });

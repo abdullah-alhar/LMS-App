@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import AppButton from '../../../components/AppButton';
+import DocumentActions from '../../../components/DocumentActions';
 import { DOCUMENT_MIME_TYPES, MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_MB } from '../../../constants/documentTypes';
 import { submitAssignment } from '../../../services/assignmentService';
 import getErrorMessage from '../../../utils/getErrorMessage';
@@ -66,7 +67,12 @@ export default function StudentSubmissionForm({ assignment, submission, onSubmit
       {submission ? (
         <View style={styles.confirmBox}>
           <Text style={styles.quizStatus}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
-          {submission.fileName ? <Text style={styles.courseLecturer}>File: {submission.fileName}</Text> : null}
+          {submission.hasFile ? (
+            <>
+              <Text style={styles.courseLecturer}>{submission.fileName || 'Submission file'}</Text>
+              <DocumentActions document={{ kind: 'submission', id: submission._id, name: submission.fileName || 'Submission file' }} />
+            </>
+          ) : null}
           {submission.grade !== undefined ? (
             <Text style={styles.quizStatus}>Grade: {submission.grade}/{assignment.maxMarks}</Text>
           ) : <Text style={styles.quizStatus}>Not graded yet</Text>}

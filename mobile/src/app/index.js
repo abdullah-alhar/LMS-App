@@ -6,7 +6,7 @@ import AppTextInput from '../components/AppTextInput';
 import KeyboardForm from '../components/KeyboardForm';
 import LoadingState from '../components/LoadingState';
 import { getCurrentUser, login } from '../services/authService';
-import { clearSessionToken, getSessionToken, saveSessionToken } from '../services/sessionStorage';
+import { clearSessionToken, getSession, saveSessionToken } from '../services/sessionStorage';
 import getErrorMessage from '../utils/getErrorMessage';
 import styles from '../styles';
 
@@ -20,10 +20,11 @@ export default function LoginScreen() {
   useEffect(() => {
     const restoreLogin = async () => {
       try {
-        const token = await getSessionToken();
+        const session = await getSession();
 
-        if (token) {
-          await getCurrentUser();
+        if (session?.token) {
+          const { data: user } = await getCurrentUser();
+          if (!session.userId) await saveSessionToken(session.token, user._id);
           router.replace('/home');
         }
       } catch (error) {
@@ -51,7 +52,7 @@ export default function LoginScreen() {
 
     try {
       const response = await login({ email: email.trim(), password });
-      await saveSessionToken(response.data.token);
+      await saveSessionToken(response.data.token, response.data.user._id);
       router.replace('/home');
     } catch (err) {
       setMessage(

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import * as Linking from 'expo-linking';
+import { Text, TextInput, View } from 'react-native';
 import AppButton from '../../../components/AppButton';
+import DocumentActions from '../../../components/DocumentActions';
 import { gradeAssignmentSubmission } from '../../../services/assignmentService';
 import getErrorMessage from '../../../utils/getErrorMessage';
 import styles from '../../../styles';
@@ -32,24 +32,17 @@ export default function SubmissionReviewCard({ submission, assignment, onGraded 
     }
   };
 
-  const openFile = async () => {
-    try {
-      await Linking.openURL(submission.fileUrl);
-    } catch (error) {
-      setMessage(getErrorMessage(error, 'Could not open this submission'));
-    }
-  };
-
   return (
     <View style={styles.studentRow}>
       <Text style={styles.courseTitle}>{submission.student?.name || 'Student'}</Text>
       <Text style={styles.courseLecturer}>{submission.student?.email}</Text>
       <Text style={styles.courseLecturer}>Submitted: {new Date(submission.submittedAt).toLocaleString()}</Text>
       {submission.text ? <Text style={styles.courseDescription}>{submission.text}</Text> : null}
-      {submission.fileUrl ? (
-        <Pressable accessibilityRole="link" onPress={openFile}>
-          <Text style={styles.textButtonLabel}>Open {submission.fileName || 'submission file'}</Text>
-        </Pressable>
+      {submission.hasFile ? (
+        <>
+          <Text style={styles.courseLecturer}>{submission.fileName || 'Submission file'}</Text>
+          <DocumentActions document={{ kind: 'submission', id: submission._id, name: submission.fileName || 'Submission file' }} />
+        </>
       ) : null}
       <TextInput
         accessibilityLabel={`Grade out of ${assignment.maxMarks}`}
