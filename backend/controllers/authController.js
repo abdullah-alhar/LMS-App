@@ -50,6 +50,10 @@ const login = async (req, res) => {
         return res.status(401).json({ message: 'Invalid email or password' });
     }
 
+    if (user.isActive === false) {
+        return res.status(403).json({ message: 'Account is deactivated' });
+    }
+
     if (!user.isApproved) {
         return res.status(403).json({ message: 'Account is waiting for admin approval' });
     }
