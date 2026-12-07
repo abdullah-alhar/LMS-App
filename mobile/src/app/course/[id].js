@@ -10,6 +10,7 @@ import KeyboardForm from '../../components/KeyboardForm';
 import LoadingState from '../../components/LoadingState';
 import CourseMaterialsSection from '../../features/courses/components/CourseMaterialsSection';
 import CourseEditorForm from '../../features/courses/components/CourseEditorForm';
+import CourseThumbnail from '../../features/courses/components/CourseThumbnail';
 import CourseEnrollmentPanel from '../../features/courses/components/CourseEnrollmentPanel';
 import EnrolledStudentsList from '../../features/courses/components/EnrolledStudentsList';
 import { isCourseManager } from '../../features/courses/courseAccess';
@@ -131,7 +132,7 @@ export default function CourseDetailScreen() {
     }
   };
 
-  const handleSaveCourse = async (changes) => {
+  const handleSaveCourse = async (changes, thumbnail) => {
     setMessage('');
     if (!changes.title || !changes.code) {
       setMessage('Course title and code are required.');
@@ -139,8 +140,8 @@ export default function CourseDetailScreen() {
     }
     setSaving(true);
     try {
-      await updateCourse(courseId, changes);
-      setCourse((current) => ({ ...current, ...changes }));
+      const { data } = await updateCourse(courseId, changes, thumbnail);
+      setCourse((current) => ({ ...current, ...changes, thumbnail: data.thumbnail }));
       setEditMode(false);
       setMessage('Course updated.');
     } catch (requestError) {
@@ -192,6 +193,7 @@ export default function CourseDetailScreen() {
         />
       ) : (
         <View style={styles.courseDetailCard}>
+          <CourseThumbnail uri={course.thumbnail?.url} />
           <Text style={styles.courseCode}>{course.code}</Text>
           <Text style={styles.detailTitle}>{course.title}</Text>
           <Text style={styles.courseLecturer}>Lecturer: {course.lecturer?.name || 'Not listed'}</Text>

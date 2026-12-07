@@ -4,6 +4,7 @@ import { Link, router } from 'expo-router';
 import AppButton from '../components/AppButton';
 import AppTextInput from '../components/AppTextInput';
 import KeyboardForm from '../components/KeyboardForm';
+import CourseThumbnailPicker from '../features/courses/components/CourseThumbnailPicker';
 import { createCourse } from '../services/courseService';
 import getErrorMessage from '../utils/getErrorMessage';
 import styles from '../styles';
@@ -13,6 +14,7 @@ export default function CreateCourseScreen() {
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
   const [enrolKey, setEnrolKey] = useState('');
+  const [thumbnail, setThumbnail] = useState(null);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -32,7 +34,7 @@ export default function CreateCourseScreen() {
         code: code.trim().toUpperCase(),
         description: description.trim(),
         enrolKey: enrolKey.trim(),
-      });
+      }, thumbnail);
       router.replace(`/course/${response.data._id}`);
     } catch (err) {
       setMessage(
@@ -75,6 +77,8 @@ export default function CreateCourseScreen() {
         autoCapitalize="none"
         autoCorrect={false}
       />
+
+      <CourseThumbnailPicker asset={thumbnail} onChange={setThumbnail} disabled={loading} />
 
       <AppButton
         onPress={handleCreate}

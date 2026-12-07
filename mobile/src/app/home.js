@@ -9,6 +9,7 @@ import {
 import { Link, router, useFocusEffect } from 'expo-router';
 import ErrorState from '../components/ErrorState';
 import LoadingState from '../components/LoadingState';
+import CourseThumbnail from '../features/courses/components/CourseThumbnail';
 import { getCurrentUser } from '../services/authService';
 import { clearSessionToken } from '../services/sessionStorage';
 import { getCourses, getMyCourses } from '../services/courseService';
@@ -40,7 +41,7 @@ export default function HomeScreen() {
     }
   }, []);
 
-  const loadManagedCourses = async (account) => {
+  const loadManagedCourses = useCallback(async (account) => {
     setCourseError('');
     setLoadingCourses(true);
 
@@ -57,7 +58,7 @@ export default function HomeScreen() {
     } finally {
       setLoadingCourses(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -67,9 +68,6 @@ export default function HomeScreen() {
       try {
         const response = await getCurrentUser();
         setUser(response.data);
-        if (response.data.role !== 'student') {
-          await loadManagedCourses(response.data);
-        }
       } catch (err) {
         if (err.response?.status === 401) {
           await clearSessionToken();
@@ -91,8 +89,10 @@ export default function HomeScreen() {
     useCallback(() => {
       if (user?.role === 'student') {
         loadMyCourses();
+      } else if (user) {
+        loadManagedCourses(user);
       }
-    }, [user, loadMyCourses])
+    }, [user, loadMyCourses, loadManagedCourses])
   );
 
   const handleLogout = async () => {
@@ -215,6 +215,7 @@ export default function HomeScreen() {
             renderItem={({ item: course }) => (
               <Link href={`/course/${course._id}`} asChild>
                 <Pressable style={styles.courseCard}>
+                  <CourseThumbnail uri={course.thumbnail?.url} />
                   <Text style={styles.courseCode}>{course.code}</Text>
                   <Text style={styles.courseTitle}>{course.title}</Text>
                   {course.description ? (

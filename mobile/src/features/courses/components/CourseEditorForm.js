@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AppButton from '../../../components/AppButton';
 import AppTextInput from '../../../components/AppTextInput';
+import CourseThumbnailPicker from './CourseThumbnailPicker';
 import styles from '../../../styles';
 
 export default function CourseEditorForm({ course, saving, onSave, onCancel }) {
@@ -9,13 +10,14 @@ export default function CourseEditorForm({ course, saving, onSave, onCancel }) {
   const [code, setCode] = useState(course.code || '');
   const [description, setDescription] = useState(course.description || '');
   const [enrolKey, setEnrolKey] = useState('');
+  const [thumbnail, setThumbnail] = useState(null);
 
   const save = () => onSave({
     title: title.trim(),
     code: code.trim().toUpperCase(),
     description: description.trim(),
     ...(enrolKey.trim() ? { enrolKey: enrolKey.trim() } : {}),
-  });
+  }, thumbnail);
 
   return (
     <View style={styles.courseCard}>
@@ -34,6 +36,12 @@ export default function CourseEditorForm({ course, saving, onSave, onCancel }) {
         value={enrolKey}
         onChangeText={setEnrolKey}
         autoCapitalize="none"
+      />
+      <CourseThumbnailPicker
+        asset={thumbnail}
+        currentUrl={course.thumbnail?.url}
+        onChange={setThumbnail}
+        disabled={saving}
       />
       <AppButton onPress={save} loading={saving}>
         <Text style={styles.buttonText}>Save changes</Text>

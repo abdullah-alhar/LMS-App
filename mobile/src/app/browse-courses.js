@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Link } from 'expo-router';
+import CourseThumbnail from '../features/courses/components/CourseThumbnail';
 import { enrolInCourse, getCourses, getMyCourses } from '../services/courseService';
 import getErrorMessage from '../utils/getErrorMessage';
 import styles from '../styles';
@@ -119,6 +120,7 @@ export default function BrowseCoursesScreen() {
 
             return (
               <View style={styles.courseCard}>
+                <CourseThumbnail uri={course.thumbnail?.url} />
                 <Text style={styles.courseCode}>{course.code}</Text>
                 <Text style={styles.courseTitle}>{course.title}</Text>
                 {course.description ? (

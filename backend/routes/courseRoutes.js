@@ -8,6 +8,7 @@ const { createQuiz, getQuizzes } = require('../controllers/quizController');
 const { createAssignment, getAssignments } = require('../controllers/assignmentController');
 const { addPrivateVideo, getPrivateVideoPlayback } = require('../controllers/privateVideoController');
 const upload = require('../middleware/uploadMiddleware');
+const { receiveThumbnail } = require('../utils/courseThumbnails');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -20,12 +21,12 @@ router.get('/my', authorize(['student']), getMyCourses); //a student's own cours
 router
     .route('/')
     .get(getCourses) //everyone can view all courses
-    .post(authorize(['lecturer']), createCourse); //only lecturers can create courses
+    .post(authorize(['lecturer']), receiveThumbnail, createCourse); //only lecturers can create courses
 
 router
     .route('/:id')
     .get(getCourse) //everyone can view one course
-    .patch(authorize(['lecturer', 'admin']), updateCourse) //role check here, ownership check in controller
+    .patch(authorize(['lecturer', 'admin']), receiveThumbnail, updateCourse) //role check here, ownership check in controller
     .delete(authorize(['lecturer', 'admin']), deleteCourse);
 
 router

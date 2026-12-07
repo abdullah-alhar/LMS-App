@@ -8,18 +8,40 @@ const { canManage } = require('../utils/permissions');
 const QuizAttempt = require('../models/QuizAttempt');
 const Assignment = require('../models/Assignment');
 const AssignmentSubmission = require('../models/AssignmentSubmission');
+const { uploadThumbnail, deleteThumbnail } = require('../utils/courseThumbnails');
+
+async function saveCourse(course, file) {
+    if (!file) return course.save();
+
+    await course.validate();
+    const previousId = course.thumbnail?.publicId;
+    const thumbnail = await uploadThumbnail(file.buffer);
+    course.thumbnail = thumbnail;
+    if (!course.isNew) course.$where = { 'thumbnail.publicId': previousId ?? null };
+    try {
+        await course.save();
+    } catch (error) {
+        await deleteThumbnail(thumbnail.publicId);
+        if (error.name === 'DocumentNotFoundError') {
+            throw Object.assign(new Error('The course changed during the upload. Reload and try again.'), { statusCode: 409 });
+        }
+        throw error;
+    }
+    await deleteThumbnail(previousId);
+}
 
 //lecturer can create a course (post)
 const createCourse = async (req, res) => {
     const { title, code, description, enrolKey } = req.body || {};
 
-    const course = await Course.create({
+    const course = new Course({
         title,
         code,
         description,
         enrolKey,
         lecturer: req.user._id, //always the logged in lecturer
     });
+    await saveCourse(course, req.file);
     res.status(201).json(course);
 };
 
@@ -63,7 +85,7 @@ const updateCourse = async (req, res) => {
     if (description !== undefined) course.description = description;
     if (enrolKey !== undefined) course.enrolKey = enrolKey;
 
-    await course.save(); //save() runs the model rules (required, maxlength, uppercase)
+    await saveCourse(course, req.file);
     res.status(200).json(course);
 };
 
@@ -99,7 +121,8 @@ const deleteCourse = async (req, res) => {
     }
     await AssignmentSubmission.deleteMany({ assignment: { $in: assignmentIds } });
     await Assignment.deleteMany({ course: course._id });
-    await course.deleteOne();
+    const deleted = await Course.findByIdAndDelete(course._id);
+    await deleteThumbnail(deleted?.thumbnail?.publicId);
     res.status(200).json({ message: 'Course deleted' });
 };
 

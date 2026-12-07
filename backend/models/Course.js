@@ -20,6 +20,10 @@ const courseSchema = new mongoose.Schema(
             trim: true,
             default: '',
         },
+        thumbnail: {
+            url: String,
+            publicId: String,
+        },
         lecturer: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
