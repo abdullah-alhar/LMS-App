@@ -1,7 +1,8 @@
 import { ActivityIndicator, Text, View } from 'react-native';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 export default function LoadingState({ message }) {
+  const styles = useLumenStyles();
   return (
     <View accessibilityRole="progressbar" style={styles.page}>
       <ActivityIndicator size="large" />

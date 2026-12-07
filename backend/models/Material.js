@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const materialSchema = new mongoose.Schema(
   {
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
+    moduleTitle: { type: String, trim: true, maxlength: 100 },
     title: {
       type: String,
       required: [true, 'Title is required'],

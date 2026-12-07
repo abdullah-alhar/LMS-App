@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable } from 'react-native';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 export default function AppButton({
   children,
@@ -9,6 +9,7 @@ export default function AppButton({
   accessibilityLabel,
   style,
 }) {
+  const styles = useLumenStyles();
   return (
     <Pressable
       accessibilityRole="button"

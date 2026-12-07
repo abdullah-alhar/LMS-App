@@ -1,9 +1,9 @@
 const express = require('express');
 const {
-    createCourse, getCourses, getCourse, updateCourse, deleteCourse,
+    createCourse, getCourses, getCourse, getDashboardStats, updateCourse, deleteCourse,
 } = require('../controllers/courseController');
 const { enrol, unenrol, getCourseStudents, getMyCourses } = require('../controllers/enrolmentController');
-const { addMaterial, getMaterials, getMaterialFile, deleteMaterial } = require('../controllers/materialController');
+const { addMaterial, getMaterials, getMaterialFile, updateMaterial, deleteMaterial } = require('../controllers/materialController');
 const { createQuiz, getQuizzes } = require('../controllers/quizController');
 const { createAssignment, getAssignments } = require('../controllers/assignmentController');
 const { addPrivateVideo, getPrivateVideoPlayback } = require('../controllers/privateVideoController');
@@ -15,13 +15,14 @@ const router = express.Router();
 
 router.use(protect); //every route below is protected
 
-//fixed paths like /my must come BEFORE /:id, or "my" is treated as an id
+//fixed paths like /my and /dashboard must come BEFORE /:id, or "my" is treated as an id
 router.get('/my', authorize(['student']), getMyCourses); //a student's own courses
+router.get('/dashboard', getDashboardStats);
 
 router
     .route('/')
     .get(getCourses) //everyone can view all courses
-    .post(authorize(['lecturer']), receiveThumbnail, createCourse); //only lecturers can create courses
+    .post(authorize(['lecturer', 'admin']), receiveThumbnail, createCourse);
 
 router
     .route('/:id')
@@ -45,6 +46,7 @@ router
 router.post('/:id/private-videos', authorize(['lecturer', 'admin']), addPrivateVideo);
 router.get('/:id/materials/:materialId/playback', getPrivateVideoPlayback);
 router.get('/:id/materials/:materialId/file', getMaterialFile);
+router.patch('/:id/materials/:materialId', authorize(['lecturer', 'admin']), updateMaterial);
 router.delete('/:id/materials/:materialId', authorize(['lecturer', 'admin']), deleteMaterial);
 
 //quizzes

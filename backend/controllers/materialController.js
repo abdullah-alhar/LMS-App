@@ -8,10 +8,10 @@ const { canManage, canView } = require('../utils/permissions');
 const youtubePattern = /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/;
 const linkPattern = /^https?:\/\/\S+$/;
 const materialResponse = (material) => {
-  if (material.type === 'file') return documentMetadata(material, 'url');
+  if (material.type === 'file') return { ...documentMetadata(material, 'url'), moduleTitle: material.moduleTitle };
   if (material.type === 'private-video') {
-    const { _id, title, type, muxPlaybackId } = material;
-    return { _id, title, type, ready: Boolean(muxPlaybackId) };
+    const { _id, title, type, moduleTitle, muxPlaybackId } = material;
+    return { _id, title, type, moduleTitle, ready: Boolean(muxPlaybackId) };
   }
   return material;
 };
@@ -24,14 +24,17 @@ const addMaterial = async (req, res) => {
     return res.status(403).json({ message: 'Only the course lecturer can add materials' });
   }
 
-  const { title, type, url } = req.body || {};
-  if (!title || !title.trim()) {
+  const { title, type, url, moduleTitle } = req.body || {};
+  if (typeof title !== 'string' || !title.trim() || title.trim().length > 150) {
     return res.status(400).json({ message: 'Title is required' });
   }
   if (!['file', 'video', 'link'].includes(type)) {
     return res.status(400).json({ message: 'Invalid material type' });
   }
-  const data = { course: course._id, title, type, uploadedBy: req.user._id };
+  if (moduleTitle !== undefined && (typeof moduleTitle !== 'string' || moduleTitle.trim().length > 100)) {
+    return res.status(400).json({ message: 'Enter a module name up to 100 characters.' });
+  }
+  const data = { course: course._id, title, type, moduleTitle, uploadedBy: req.user._id };
 
   if (type === 'file') {
     if (!req.file) return res.status(400).json({ message: 'Please attach a file' });
@@ -84,6 +87,31 @@ const getMaterialFile = async (req, res) => {
   await sendDocument(req, res, material, material.url);
 };
 
+const updateMaterial = async (req, res) => {
+  const material = await Material.findOne({ _id: req.params.materialId, course: req.params.id });
+  if (!material) return res.status(404).json({ message: 'Material not found' });
+  const course = await Course.findById(req.params.id);
+  if (!course) return res.status(404).json({ message: 'Course not found' });
+  if (!canManage(course, req.user)) return res.status(403).json({ message: 'You cannot edit this material.' });
+
+  const { title, url, moduleTitle } = req.body || {};
+  if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ message: 'Title is required' });
+  if (url !== undefined) {
+    const pattern = { video: youtubePattern, link: linkPattern }[material.type];
+    if (!pattern || typeof url !== 'string' || !pattern.test(url)) {
+      return res.status(400).json({ message: 'Enter a valid URL for this material.' });
+    }
+    material.url = url;
+  }
+  material.title = title.trim();
+  if (moduleTitle !== undefined) {
+    if (typeof moduleTitle !== 'string') return res.status(400).json({ message: 'Enter a valid module name.' });
+    material.moduleTitle = moduleTitle;
+  }
+  await material.save();
+  res.json(materialResponse(material));
+};
+
 // DELETE /api/courses/:id/materials/:materialId
 const deleteMaterial = async (req, res) => {
   const material = await Material.findOne({ _id: req.params.materialId, course: req.params.id })
@@ -101,4 +129,4 @@ const deleteMaterial = async (req, res) => {
   res.status(200).json({ message: 'Material deleted' });
 };
 
-module.exports = { addMaterial, getMaterials, getMaterialFile, deleteMaterial };
+module.exports = { addMaterial, getMaterials, getMaterialFile, updateMaterial, deleteMaterial };

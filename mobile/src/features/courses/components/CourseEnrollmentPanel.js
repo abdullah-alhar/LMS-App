@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import AppButton from '../../../components/AppButton';
 import AppTextInput from '../../../components/AppTextInput';
-import styles from '../../../styles';
+import { useLumenStyles } from '../../../styles';
 
 export default function CourseEnrollmentPanel({ isEnrolled, saving, onEnrol, onLeave }) {
+  const styles = useLumenStyles();
   const [enrolKey, setEnrolKey] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
 

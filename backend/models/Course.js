@@ -20,6 +20,8 @@ const courseSchema = new mongoose.Schema(
             trim: true,
             default: '',
         },
+        semester: { type: String, trim: true, maxlength: 40 },
+        year: { type: Number, min: 1900, max: 2200, validate: Number.isInteger },
         thumbnail: {
             url: String,
             publicId: String,

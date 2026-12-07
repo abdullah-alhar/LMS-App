@@ -27,6 +27,9 @@ const userSchema = new mongoose.Schema(
             default: 0,
             select: false,
         },
+        passwordResetDigest: { type: String, select: false, index: true, sparse: true },
+        passwordResetExpiresAt: { type: Date, select: false },
+        passwordResetSentAt: { type: Date, select: false },
         avatar: {
             url: String,
             publicId: String,

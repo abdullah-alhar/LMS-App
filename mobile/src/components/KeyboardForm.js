@@ -1,5 +1,5 @@
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 export default function KeyboardForm({
   children,
@@ -7,6 +7,7 @@ export default function KeyboardForm({
   contentContainerStyle,
   scrollStyle,
 }) {
+  const styles = useLumenStyles();
   return (
     <KeyboardAvoidingView
       style={[styles.keyboardContainer, style]}

@@ -31,6 +31,8 @@ npm run seed:admin       # creates the admin account
 npm run dev              # http://localhost:5001
 ```
 
+To enable **Forgot password**, set `RESEND_API_KEY` and `PASSWORD_RESET_FROM` in the backend environment. The sender must be verified in Resend. Lumen emails a single-use code that expires after 20 minutes.
+
 ## Run the mobile app
 
 In a second terminal, from the repository root:
@@ -51,14 +53,18 @@ npx expo start
 Scan the QR code with Expo Go. After changing `mobile/.env`, restart Expo so it loads the new address.
 
 ## Main API routes
-All routes except register and login need a `Authorization: Bearer <token>` header.
+Protected routes require an `Authorization: Bearer <token>` header.
 
 ### Auth
 | Method | Route | Who |
 |---|---|---|
 | POST | /api/auth/register | anyone |
 | POST | /api/auth/login | anyone |
+| POST | /api/auth/forgot-password | anyone |
+| POST | /api/auth/reset-password | anyone with a valid reset code |
 | GET | /api/auth/me | logged in |
+| PATCH | /api/auth/me | logged in |
+| PATCH | /api/auth/me/password | logged in |
 
 ### Users (admin)
 | Method | Route | Who |

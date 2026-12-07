@@ -14,3 +14,6 @@ export const updateProfile = (fields, avatar) =>
 
 export const changePassword = (currentPassword, newPassword) =>
   api.patch('/auth/me/password', { currentPassword, newPassword });
+
+export const requestPasswordReset = (email) => api.post('/auth/forgot-password', { email });
+export const resetPassword = (code, password) => api.post('/auth/reset-password', { code, password });

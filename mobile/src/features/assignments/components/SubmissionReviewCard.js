@@ -4,9 +4,10 @@ import AppButton from '../../../components/AppButton';
 import DocumentActions from '../../../components/DocumentActions';
 import { gradeAssignmentSubmission } from '../../../services/assignmentService';
 import getErrorMessage from '../../../utils/getErrorMessage';
-import styles from '../../../styles';
+import { useLumenStyles } from '../../../styles';
 
 export default function SubmissionReviewCard({ submission, assignment, onGraded }) {
+  const styles = useLumenStyles();
   const [grade, setGrade] = useState(String(submission.grade ?? ''));
   const [feedback, setFeedback] = useState(submission.feedback || '');
   const [saving, setSaving] = useState(false);

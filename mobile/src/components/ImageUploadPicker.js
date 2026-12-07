@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const typeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 export default function ImageUploadPicker({ asset, currentUrl, onChange, disabled, Preview, chooseLabel, changeLabel }) {
+  const styles = useLumenStyles();
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
   const uri = asset?.uri || currentUrl;

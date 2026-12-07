@@ -3,9 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 import AppButton from '../../../components/AppButton';
 import AppTextInput from '../../../components/AppTextInput';
 import getErrorMessage from '../../../utils/getErrorMessage';
-import styles from '../../../styles';
+import { useLumenStyles } from '../../../styles';
 
 export default function AssignmentForm({ assignment, onSave, onCancel, saving }) {
+  const styles = useLumenStyles();
   const [title, setTitle] = useState(assignment?.title ?? '');
   const [instructions, setInstructions] = useState(assignment?.instructions ?? '');
   const [dueDate, setDueDate] = useState(assignment?.dueDate ?? '');

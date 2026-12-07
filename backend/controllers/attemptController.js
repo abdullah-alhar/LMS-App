@@ -10,7 +10,7 @@ const endTime = (attempt, quiz) => new Date(attempt.startedAt.getTime() + quiz.t
 
 
 const startQuiz = async (req, res) => {
-  const quiz = await Quiz.findById(req.params.quizId).populate('course');
+  const quiz = await Quiz.findById(req.params.quizId).select('+quizKey').populate('course');
   if (!quiz || !quiz.isPublished) return res.status(404).json({ message: 'Quiz not found' });
   if (!(await canView(quiz.course, req.user))) {
     return res.status(403).json({ message: 'Enrol in this course to take this quiz' });
@@ -19,6 +19,13 @@ const startQuiz = async (req, res) => {
   let attempt = await QuizAttempt.findOne({ quiz: quiz._id, student: req.user._id });
   if (attempt && attempt.status !== 'in-progress') {
     return res.status(409).json({ message: 'You have already taken this quiz' });
+  }
+
+  if (!attempt && quiz.quizKey) {
+    const provided = typeof req.body?.quizKey === 'string' ? req.body.quizKey.trim().toUpperCase() : '';
+    if (provided !== quiz.quizKey.trim().toUpperCase()) {
+      return res.status(403).json({ message: 'Incorrect quiz key' });
+    }
   }
 
   const isNew = !attempt;

@@ -46,6 +46,7 @@ const quizSchema = new mongoose.Schema(
       },
     },
     isPublished: { type: Boolean, default: false },
+    quizKey: { type: String, trim: true, uppercase: true, maxlength: 40, select: false },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }

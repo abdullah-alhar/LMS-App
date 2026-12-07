@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import Svg, { Circle, Path } from 'react-native-svg';
+import ContentSkeleton from '../components/ContentSkeleton';
 import ErrorState from '../components/ErrorState';
 import PrivateVideoPlayer from '../features/materials/PrivateVideoPlayer';
 import { getPrivatePlayback } from '../services/privateVideoService';
 import getErrorMessage from '../utils/getErrorMessage';
 import getRouteParam from '../utils/getRouteParam';
-import styles from '../styles';
 
 const initialPlayback = { currentTime: 0, playing: false, muted: false, playbackRate: 1 };
 
@@ -21,6 +22,7 @@ export default function PrivateVideoScreen() {
   const [message, setMessage] = useState('Loading video…');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,19 +61,50 @@ export default function PrivateVideoScreen() {
   };
 
   return (
-    <View style={styles.dashboardPage}>
-      <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => (
-        router.canGoBack() ? router.back() : router.replace('/home')
-      )}>
-        <Text style={styles.textButtonLabel}>‹ Back</Text>
-      </Pressable>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>{title || 'Course video'}</Text>
-      {error ? <ErrorState message={error} onRetry={retry} /> : playback ? (
-        <ScrollView>
+    <View style={local.screen}>
+      <View style={local.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={local.backBtn}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+        >
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#F8F9FF" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="m15 18-6-6 6-6" />
+          </Svg>
+        </Pressable>
+
+        <View style={local.titleWrap}>
+          <Text style={local.eyebrow}>IN-APP PLAYER</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={local.title}>
+            {title || 'Course video'}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open video settings"
+          disabled={!playback}
+          onPress={() => setSettingsOpen(true)}
+          style={[local.gearBtn, !playback && { opacity: 0.45 }]}
+        >
+          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#001D31" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <Circle cx={12} cy={12} r={3} />
+          </Svg>
+        </Pressable>
+      </View>
+
+      {error ? (
+        <ErrorState message={error} onRetry={retry} />
+      ) : playback ? (
+        <ScrollView contentContainerStyle={local.scrollContent}>
           <PrivateVideoPlayer
             key={playback.expiresAt}
             url={playback.url}
             resume={playback.resume}
+            externalSettingsOpen={settingsOpen}
+            onCloseExternalSettings={() => setSettingsOpen(false)}
             onProgress={(currentTime) => { progress.current.currentTime = currentTime; }}
             onPlaybackChange={(changes) => { Object.assign(progress.current, changes); }}
             onError={() => {
@@ -80,7 +113,34 @@ export default function PrivateVideoScreen() {
             }}
           />
         </ScrollView>
-      ) : <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
+      ) : (
+        <View style={local.loadingWrap}>
+          <Text accessibilityLiveRegion="polite" style={local.loadingMsg}>{message}</Text>
+          <ContentSkeleton count={1} />
+        </View>
+      )}
     </View>
   );
 }
+
+const local = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#031427', paddingHorizontal: 20, paddingTop: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(11, 28, 48, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(147, 204, 255, 0.24)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleWrap: { flex: 1, alignItems: 'center', minWidth: 0 },
+  eyebrow: { fontFamily: 'LumenMono', fontSize: 10, letterSpacing: 0.6, color: '#93CCFF' },
+  title: { fontFamily: 'LumenDisplay', fontSize: 17, color: '#F8F9FF' },
+  gearBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#54B3F8', alignItems: 'center', justifyContent: 'center' },
+  scrollContent: { paddingBottom: 32 },
+  loadingWrap: { gap: 14, paddingTop: 8 },
+  loadingMsg: { fontFamily: 'LumenMono', fontSize: 12, color: '#9CACC5', textAlign: 'center' },
+});

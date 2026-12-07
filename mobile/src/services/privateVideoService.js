@@ -2,8 +2,8 @@ import { File } from 'expo-file-system';
 import api from './httpClient';
 import { deleteCourseMaterial } from './courseService';
 
-export async function uploadPrivateVideo(courseId, title, asset, onProgress) {
-  const { data } = await api.post(`/courses/${courseId}/private-videos`, { title });
+export async function uploadPrivateVideo(courseId, title, asset, onProgress, moduleTitle) {
+  const { data } = await api.post(`/courses/${courseId}/private-videos`, { title, moduleTitle });
   try {
     const response = await new File(asset.uri).upload(data.uploadUrl, {
       httpMethod: 'PUT',

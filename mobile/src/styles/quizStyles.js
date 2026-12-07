@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from './theme';
 
-export default StyleSheet.create({
+export default (colors) => StyleSheet.create({
   quizHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -20,21 +19,22 @@ export default StyleSheet.create({
   quizScore: {
     marginTop: 8,
     fontSize: 36,
-    fontWeight: '700',
+    fontFamily: 'LumenDisplay',
     color: colors.text,
     textAlign: 'center',
   },
   correctResult: {
     marginTop: 8,
     color: colors.success,
-    fontWeight: '700',
+    fontFamily: 'LumenDisplay',
   },
   incorrectResult: {
     marginTop: 8,
     color: colors.danger,
-    fontWeight: '700',
+    fontFamily: 'LumenDisplay',
   },
   quizHint: {
+    fontFamily: 'LumenBody',
     marginTop: 12,
     marginBottom: 8,
     color: colors.mutedText,
@@ -46,24 +46,28 @@ export default StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
     padding: 14,
-    borderRadius: 10,
-    backgroundColor: colors.white,
+    borderRadius: 24,
+    backgroundColor: colors.softSurface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   timerTitle: {
     flex: 1,
     marginRight: 12,
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: 'LumenDisplay',
     color: colors.text,
   },
   timerText: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: 'LumenMono',
+    fontVariant: ['tabular-nums'],
     color: colors.secondaryText,
   },
   timerUrgent: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: 'LumenMono',
+    fontVariant: ['tabular-nums'],
     color: colors.danger,
   },
   answerOption: {
@@ -71,14 +75,15 @@ export default StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: '#d3dbe7',
-    borderRadius: 8,
-    backgroundColor: colors.white,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
   },
   answerOptionSelected: {
     borderColor: colors.primary,
     backgroundColor: colors.primaryTint,
   },
   answerOptionText: {
+    fontFamily: 'LumenBody',
     fontSize: 15,
     color: colors.text,
   },
@@ -102,7 +107,7 @@ export default StyleSheet.create({
   },
   correctOptionText: {
     color: colors.secondaryText,
-    fontWeight: '700',
+    fontFamily: 'LumenDisplay',
   },
   optionInput: {
     flex: 1,

@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   getAssignment,
+  getMyTasks,
   updateAssignment,
   deleteAssignment,
   submitAssignment,
@@ -14,6 +15,7 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 router.use(protect);
+router.get('/mine', authorize(['student', 'lecturer']), getMyTasks);
 
 router.post('/:assignmentId/submit', authorize(['student']), upload.single('file'), submitAssignment);
 router.get('/:assignmentId/my-submission', authorize(['student']), getMySubmission);

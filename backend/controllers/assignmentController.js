@@ -1,6 +1,7 @@
 const Assignment = require('../models/Assignment');
 const AssignmentSubmission = require('../models/AssignmentSubmission');
 const Course = require('../models/Course');
+const Enrolment = require('../models/Enrolment');
 const { authenticated, cleanFileName, documentMetadata, sendDocument, deleteDocument } = require('../utils/documentFiles');
 const uploadToCloudinary = require('../utils/uploadToCloudinary');
 const { canManage, canView } = require('../utils/permissions');
@@ -58,6 +59,21 @@ const getAssignment = async (req, res) => {
     return res.status(403).json({ message: 'Enrol in this course to view this assignment' });
   }
   res.status(200).json(assignment);
+};
+
+const getMyTasks = async (req, res) => {
+  const student = req.user.role === 'student';
+  const courses = student
+    ? await Enrolment.distinct('course', { student: req.user._id })
+    : await Course.distinct('_id', { lecturer: req.user._id });
+  const tasks = await Assignment.find({ course: { $in: courses } })
+    .select('title dueDate course').populate('course', 'title code').sort({ dueDate: 1 }).lean();
+  const submitted = student
+    ? new Set((await AssignmentSubmission.distinct('assignment', {
+      student: req.user._id, assignment: { $in: tasks.map((task) => task._id) },
+    })).map(String))
+    : new Set();
+  res.json(tasks.filter((task) => task.course).map((task) => ({ ...task, submitted: submitted.has(String(task._id)) })));
 };
 
 const updateAssignment = async (req, res) => {
@@ -213,6 +229,7 @@ module.exports = {
   createAssignment,
   getAssignments,
   getAssignment,
+  getMyTasks,
   updateAssignment,
   deleteAssignment,
   submitAssignment,

@@ -12,3 +12,5 @@ export const submitAssignment = (assignmentId, submission) =>
   api.post(`/assignments/${assignmentId}/submit`, submission);
 export const gradeAssignmentSubmission = (submissionId, grade) =>
   api.patch(`/assignments/submissions/${submissionId}/grade`, grade);
+
+export const getMyTasks = () => api.get('/assignments/mine');

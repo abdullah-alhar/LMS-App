@@ -11,10 +11,14 @@ async function addPrivateVideo(req, res) {
 
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!title || title.length > 150) return res.status(400).json({ message: 'Enter a title of 1 to 150 characters' });
+  const { moduleTitle } = req.body || {};
+  if (moduleTitle !== undefined && (typeof moduleTitle !== 'string' || moduleTitle.trim().length > 100)) {
+    return res.status(400).json({ message: 'Enter a module name up to 100 characters.' });
+  }
 
   const upload = await createVideoUpload();
   const material = new Material({
-    course: course._id, type: 'private-video', title, uploadedBy: req.user._id, muxUploadId: upload.id,
+    course: course._id, type: 'private-video', title, moduleTitle, uploadedBy: req.user._id, muxUploadId: upload.id,
   });
   try {
     await material.save();

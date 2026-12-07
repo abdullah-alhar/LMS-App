@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 export default function ErrorState({ title, message, onRetry, children }) {
+  const styles = useLumenStyles();
   return (
     <View style={styles.page}>
       {title ? <Text style={styles.title}>{title}</Text> : null}

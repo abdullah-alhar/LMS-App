@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import VideoSettings from './VideoSettings';
 import { webUrl } from './materialUrls';
 import youtubePlayerHtml, { youtubeEmbed } from './youtubePlayerHtml';
-import styles from '../../styles';
+import { useLumenStyles } from '../../styles';
 import { colors } from '../../styles/theme';
 
 const frameHosts = new Set(['www.youtube-nocookie.com', 'www.youtube.com']);
@@ -16,6 +17,7 @@ function clock(seconds) {
 }
 
 export default function YouTubeLessonPlayer({ id, title, baseUrl }) {
+  const styles = useLumenStyles();
   const webView = useRef(null);
   const playback = useRef(null);
   const sessionNumber = useRef(0);
@@ -30,6 +32,7 @@ export default function YouTubeLessonPlayer({ id, title, baseUrl }) {
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [rates, setRates] = useState(fallbackRates);
+  const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => () => clearTimeout(pauseTimer.current), []);
@@ -132,8 +135,7 @@ export default function YouTubeLessonPlayer({ id, title, baseUrl }) {
     if (session) command('mute', !muted);
   };
 
-  const changeRate = () => {
-    const next = rates[(rates.indexOf(rate) + 1) % rates.length];
+  const changeRate = (next) => {
     setRate(next);
     if (session) command('speed', next);
   };
@@ -209,16 +211,18 @@ export default function YouTubeLessonPlayer({ id, title, baseUrl }) {
         <Pressable accessibilityRole="button" style={styles.textButton} onPress={changeMuted}>
           <Text style={styles.textButtonLabel}>{muted ? 'Unmute' : 'Mute'}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change playback speed" style={styles.textButton} onPress={changeRate}>
-          <Text style={styles.textButtonLabel}>{rate}×</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Video settings" style={styles.textButton} onPress={() => setSettings(true)}>
+          <Text style={styles.textButtonLabel}>Settings · {rate}×</Text>
         </Pressable>
       </View>
+      <VideoSettings visible={settings} onClose={() => setSettings(false)} rate={rate} rates={rates}
+        onRate={changeRate} muted={muted} onMute={changeMuted} />
     </>
   );
 }
 
 const videoStyles = StyleSheet.create({
-  videoArea: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, backgroundColor: colors.text },
+  videoArea: { width: '100%', aspectRatio: 16 / 9, minHeight: 200, backgroundColor: colors.text, borderRadius: 24, overflow: 'hidden' },
   surface: { flex: 1 },
   poster: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, gap: 12 },
   posterIcon: { width: 56, height: 56, borderRadius: 12 },

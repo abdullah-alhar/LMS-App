@@ -10,17 +10,17 @@ export default function pdfViewerHtml(bytes) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
 <style>
-  body { margin: 0; background: #eef1f5; color: #202b3c; font: 16px system-ui, sans-serif; }
-  nav { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; background: white; padding: 10px; }
-  button { font: inherit; min-height: 44px; min-width: 44px; border: 1px solid #bec8d5; border-radius: 6px; background: white; color: #202b3c; }
+  body { margin: 0; background: #EFF4FF; color: #0B1C30; font: 16px system-ui, sans-serif; padding-bottom: 72px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; background: #F8F9FF; border-top: 1px solid #bec8d5; padding: 10px; }
+  button { font: inherit; min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid #bec8d5; border-radius: 24px; background: white; color: #006194; }
   button:disabled { opacity: .45; }
   canvas { display: block; margin: 8px auto; background: white; }
   #status { text-align: center; padding: 0 12px; min-height: 0; }
 </style>
 <nav aria-label="PDF controls">
-  <button id="previous" aria-label="Previous page" disabled>‹</button>
+  <button id="previous" aria-label="Previous page" disabled>Previous</button>
   <span id="page" aria-live="polite"></span>
-  <button id="next" aria-label="Next page" disabled>›</button>
+  <button id="next" aria-label="Next page" disabled>Next</button>
   <button id="out" aria-label="Zoom out" disabled>−</button>
   <button id="in" aria-label="Zoom in" disabled>+</button>
 </nav>

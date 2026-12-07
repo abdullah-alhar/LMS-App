@@ -4,9 +4,10 @@ import { Link } from 'expo-router';
 import { isPdf } from '../features/documents/documentPaths';
 import { saveDocument } from '../services/documentService';
 import getErrorMessage from '../utils/getErrorMessage';
-import styles from '../styles';
+import { useLumenStyles } from '../styles';
 
 export default function DocumentActions({ document }) {
+  const styles = useLumenStyles();
   const [downloading, setDownloading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');

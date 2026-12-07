@@ -1,13 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import ErrorState from '../components/ErrorState';
+import LumenBackdrop from '../components/LumenBackdrop';
+import { LumenBackHeader } from '../components/LumenHeader';
 import { webUrl } from '../features/materials/materialUrls';
 import getRouteParam from '../utils/getRouteParam';
-import styles from '../styles';
+import { useLumenColors } from '../styles';
 
 export default function MaterialLinkScreen() {
+  const colors = useLumenColors();
   const params = useLocalSearchParams();
   const url = getRouteParam(params.url);
   const title = getRouteParam(params.title);
@@ -36,54 +39,83 @@ export default function MaterialLinkScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.sectionHeader}>
-        <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => (
-          router.canGoBack() ? router.back() : router.replace('/home')
-        )}>
-          <Text style={styles.textButtonLabel}>‹ Close</Text>
-        </Pressable>
-        <View style={styles.headerActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Previous page" style={styles.textButton}
-            disabled={!history.canGoBack || Boolean(error)} onPress={() => browser.current?.goBack()}>
-            <Text style={history.canGoBack && !error ? styles.textButtonLabel : styles.courseDescription}>‹</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Next page" style={styles.textButton}
-            disabled={!history.canGoForward || Boolean(error)} onPress={() => browser.current?.goForward()}>
-            <Text style={history.canGoForward && !error ? styles.textButtonLabel : styles.courseDescription}>›</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.textButton} disabled={!source}
-            onPress={() => error ? retry() : browser.current?.reload()}>
-            <Text style={styles.textButtonLabel}>Reload</Text>
-          </Pressable>
-        </View>
-      </View>
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.courseTitle}>{title || 'Course link'}</Text>
-      {source ? <Text numberOfLines={1} style={styles.courseDescription}>{host || webUrl(url)?.hostname}</Text> : null}
-      {!source || error ? (
-        <ErrorState message={error || 'This material does not have a valid web address.'} onRetry={source ? retry : undefined} />
-      ) : (
-        <WebView
-          key={attempt}
-          ref={browser}
-          source={source}
-          originWhitelist={['*']}
-          onShouldStartLoadWithRequest={({ url: destination }) => Boolean(webUrl(destination))}
-          onOpenWindow={openInBrowser}
-          onNavigationStateChange={(state) => {
-            setHost(webUrl(state.url)?.hostname || '');
-            setHistory({ canGoBack: state.canGoBack, canGoForward: state.canGoForward });
-          }}
-          onError={() => setError('Could not load this page. Check your connection and try again.')}
-          onRenderProcessGone={() => setError('This page stopped responding. Reload to try again.')}
-          onContentProcessDidTerminate={() => setError('This page stopped responding. Reload to try again.')}
-          javaScriptCanOpenWindowsAutomatically={false}
-          allowFileAccess={false}
-          sharedCookiesEnabled={false}
-          thirdPartyCookiesEnabled={false}
-          incognito
+    <View style={[local.screen, { backgroundColor: colors.page }]}>
+      <LumenBackdrop />
+      <View style={local.container}>
+        <LumenBackHeader
+          eyebrow={source ? host || webUrl(url)?.hostname : 'External resource'}
+          title={title || 'Course link'}
+          backHref="/home"
+          right={
+            <View style={local.navRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous page"
+                disabled={!history.canGoBack || Boolean(error)}
+                onPress={() => browser.current?.goBack()}
+                style={[local.iconBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder, opacity: !history.canGoBack || error ? 0.45 : 1 }]}
+              >
+                <Text style={[local.iconTxt, { color: colors.text }]}>‹</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next page"
+                disabled={!history.canGoForward || Boolean(error)}
+                onPress={() => browser.current?.goForward()}
+                style={[local.iconBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder, opacity: !history.canGoForward || error ? 0.45 : 1 }]}
+              >
+                <Text style={[local.iconTxt, { color: colors.text }]}>›</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!source}
+                onPress={() => (error ? retry() : browser.current?.reload())}
+                style={[local.reloadBtn, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}
+              >
+                <Text style={[local.reloadTxt, { color: colors.primary }]}>Reload</Text>
+              </Pressable>
+            </View>
+          }
         />
-      )}
+
+        {!source || error ? (
+          <ErrorState message={error || 'This material does not have a valid web address.'} onRetry={source ? retry : undefined} />
+        ) : (
+          <View style={[local.webSurface, { borderColor: colors.glassBorder }]}>
+            <WebView
+              key={attempt}
+              ref={browser}
+              source={source}
+              originWhitelist={['*']}
+              onShouldStartLoadWithRequest={({ url: destination }) => Boolean(webUrl(destination))}
+              onOpenWindow={openInBrowser}
+              onNavigationStateChange={(state) => {
+                setHost(webUrl(state.url)?.hostname || '');
+                setHistory({ canGoBack: state.canGoBack, canGoForward: state.canGoForward });
+              }}
+              onError={() => setError('Could not load this page. Check your connection and try again.')}
+              onRenderProcessGone={() => setError('This page stopped responding. Reload to try again.')}
+              onContentProcessDidTerminate={() => setError('This page stopped responding. Reload to try again.')}
+              javaScriptCanOpenWindowsAutomatically={false}
+              allowFileAccess={false}
+              sharedCookiesEnabled={false}
+              thirdPartyCookiesEnabled={false}
+              incognito
+            />
+          </View>
+        )}
+      </View>
     </View>
   );
 }
+
+const local = StyleSheet.create({
+  screen: { flex: 1 },
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20, gap: 12 },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  iconTxt: { fontFamily: 'LumenDisplay', fontSize: 18 },
+  reloadBtn: { minHeight: 38, paddingHorizontal: 10, borderRadius: 19, borderWidth: 1, justifyContent: 'center' },
+  reloadTxt: { fontFamily: 'LumenBody', fontSize: 12, fontWeight: '700' },
+  webSurface: { flex: 1, borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
+});

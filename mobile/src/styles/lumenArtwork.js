@@ -1,0 +1,37 @@
+export const splashArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrBeqwDS70uPzzz696z_IS50vqZeUofojZ_fTNXDjNR9aaRIDDG1vUJk_AeFUWfNepGHXCk7oTZcwU_lVIbPagW2flQzMJMkmXn6qe_VdpAXiaVld1HaqNVS5KQvvK_DYaWFcWc7k2QS1sZDnnqE3lPxXoVIG3Uv3DhyWg-_Ktxuw0BGBFfMDd4t0rOVGejMxnA5O-5TY9yTL-cp9pj7udcn6hNbWcEz9IKi_dB-wPcWBzed',
+};
+
+export const welcomeArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrCf9m3E8iP7aDVQYl4Xoxw9RZKU2BaikUGdDM0OVy_38SHWzWLk8L_ImsJRsCevCmsAccv4RRgbDtIVEWCzg1D4j3nbbl5o6g2OTUc4w7E8RRzdHtv9w3eCjWFTEiC17kg9uA2VuLP4gfWNsLkn4R5P4O0H6GuuSjlgsFKNMPd7rSPJxSlqQvkMyiZ5mSXD76wPtUZY6oZIrNDnRXrxsXL3NXcH6wEr02QV58PGPmX6aIPl0Ml_p49EoqiV',
+};
+
+export const authArt = splashArt;
+
+export const forgotPasswordArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrAoL6dOK6QsDwWXxqN5cFPYXTUS36Sh8UA6vcaQKA-bJKFGHPV2TdzRngTXxsT9Go8XtIREt61zgRbURjK0NwVlCMu1Vkx5NzIzt80ZASuSqhpk334620ohGffn9vhcp8PDcVtKKcEhLaLBLdrQNP_C7BsaCRFatxX_mqKztPBXQi5xkNwI3Pw0T0jxzlXAYrSfTZ2Au933YVaVAQzpWUPGqu7iJdXZheMiYJLlqCEzoiwZrzw',
+};
+
+export const registerArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrDOrkEhQ9TIMRPg3GiRgfj-l9GMuoShNuWcZgxWMiEl8ixWmtoyJGUaZ0GmLL1akVXE7Gzoeq8I5a739z8whejTOiOvjNNqK3or1X-d_MzfE-tpOxGQWBuTcg7tryxjYVWjXSKQ4aYRGNX-tzyxUKBdBTCXN8xkawPjgnMCFPBNnmEwtY5ZoM9RNQIqjkrLGIdbpv9iTmKnuvNl2XFJfHd7RJNmbrY_Qe-h9CUGVZJ8gnqdLxxI2rA',
+};
+
+export const pendingArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrBE7J5it2PcuknI8QXQr44DoXwaQVVquuzCEhcXa3yhWIWZxYLduClDiNXXfcz_47V_73ly1kjvEn0Twq46g3aGlV6FmT_UMjKM3ydC_0kkhQ9bXST4SGDbIvnHDmtHe_QtvykqdmqJbFzxcjhJ8ChODHFMGyYwggI8x9ilWG0StcMg6q0CFbDZfXzIln93lvZGmA-5SnqBMloguiej-qyQ3fz6R9o3nJZjVy2oOHX8ZI5vn2x0RQ',
+};
+
+export const spotlightArt = {
+  uri: 'https://lh3.googleusercontent.com/aida/ALJJyrBzuunCoB8ncx5-cEW2BbP7dMcfh6BNws5g8XJIG3nhuFOF3Wgkf-4vbLzQFsrLOt2MGETUpGYjSUbu7wmYRXfewR1IS807FqoQA6TPkG288EPBSGGXJWonkyxoZLfQGItPd-HcxTX3QxP90i5U-hz7d8JxTfYBRdVJGJtFCHi8jKyVQOqtLhlfgaEP-Ah72hXGw9aNImS9g3r9sMRL82NycEvxxYsgOhS53Luz6GX6Bagp',
+};
+
+export const courseCoverFallbacks = [
+  { uri: 'https://lh3.googleusercontent.com/aida/ALJJyrA6kImVTVM6bYZVlGoF6-SHlfE3ZKhG6kl10IgXCCEvlI-ijFKn94sKi5Iz-K4TMCtvosJW8bOtUmST9VQGPRPOypE7Kv8k2lUlg4EgTjubvwpOO0FOzlAHdAOdw-PRnPAz94lQAeHn8FKhg0muX5MncHGvjfT_4VqEhEahpmzlAEZN7WxLc1VLrzN8rRUqL7eIvW19fT8Vq0QEPY7egyiNHXJw8SOoYfdPWM6c_kKXKbhsQ9bpu2fcrfo' },
+  { uri: 'https://lh3.googleusercontent.com/aida/ALJJyrD-_QY09G3bnhJfC0oN8dSB05IiMxGlj86qRmLYJvkC0pAkW1Fhc9kh1MKrNJX7CsIMV9vanJQ51BL6BaDCmwjMnmKGnrHUgrUVNITj6LhaVXBCbA8sVUr7q3vuFor2932kh-wbJlCliaKAbRaAS_IDyvJkaDgG1GOJTqYVHCKuBBJH1DwoPrNY5drdp98Y0u2k9k1XFflld2_Lc19aj3jtGbzuL6j3rH6uSLWR2Q1mBwtWEx5St7c' },
+  { uri: 'https://lh3.googleusercontent.com/aida/ALJJyrDuvUx5rPyEADjtg4PBvKq-bDt_kkHkhLcD1vKOeEHBd8WGvlVXzaMcrIaFXxoBXaPDPjX8QFlpmf0ekuaYj0RaarYSCfMJNVrHKNa6g_s1-eA4HZ7Fio1a5yRiVDeEDpxXDviw84YQtnyKk05PzaDzO0pLBsAQ7QHHaO09AD4R6tPGstT_TpdklNBtNs1V05zOhW-8WwbhnRt2Y5CijACo6bo4-5zVvsRWqw6SCDA0CrxWSw' },
+  { uri: 'https://lh3.googleusercontent.com/aida/ALJJyrC-QBx4fzS56tVwk--2IvV18IpUuCqo09MqIYxOzgwhA9RxQqPiKeZCwT6wsEczs6SZG4ypWtLefMOno27xqV9JLJDiuMh4LtUsYz81zeYXLy7pldVw6ib559ZrzxXImj-3RmNPPaWlFPq-LF3G8GH3bWSVffjuoekzf5OHp_hgovSM_Jt7Z2ipGVCfsfa73VRiSeZEgSRPBDhdCqhQwQKn9_oJ8ulnQvsEEsfV0-88P7zWPeG3yeHULw' },
+];
+
+export function courseCoverSource(course, index = 0) {
+  if (course?.thumbnail?.url) return { uri: course.thumbnail.url };
+  return courseCoverFallbacks[Math.abs(index) % courseCoverFallbacks.length];
+}

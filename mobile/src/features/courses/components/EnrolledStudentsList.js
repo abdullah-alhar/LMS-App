@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
-import styles from '../../../styles';
+import { useLumenStyles } from '../../../styles';
 
 export default function EnrolledStudentsList({ students, error }) {
+  const styles = useLumenStyles();
   return (
     <View>
       <Text style={styles.sectionTitle}>Enrolled students</Text>

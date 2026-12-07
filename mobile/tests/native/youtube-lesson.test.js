@@ -183,6 +183,18 @@ test('seek and mute controls send commands to the bridge', async () => {
   expect(mockInject).toHaveBeenLastCalledWith('window.lmsPlayer?.mute(false); true;');
 });
 
+test('the video settings sheet selects a reported playback speed', async () => {
+  await render(player());
+  await press('Play');
+  await message('ready', { duration: 600, rates: [1, 1.5] });
+  await message('playing');
+  await press('Video settings');
+  await fireEvent.press(screen.getByRole('radio', { name: '1.5×' }));
+  expect(mockInject).toHaveBeenLastCalledWith('window.lmsPlayer?.speed(1.5); true;');
+  await press('Done');
+  expect(screen.queryByRole('radio', { name: '1.5×' })).toBeNull();
+});
+
 test('makes the WebView non-interactive while keeping the LMS controls available', async () => {
   await render(player());
   await press('Play');

@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import Svg, { Line, Path, Polyline } from 'react-native-svg';
 import AppButton from '../../../components/AppButton';
 import DocumentActions from '../../../components/DocumentActions';
 import { DOCUMENT_MIME_TYPES, MAX_UPLOAD_SIZE_BYTES, MAX_UPLOAD_SIZE_MB } from '../../../constants/documentTypes';
 import { submitAssignment } from '../../../services/assignmentService';
 import getErrorMessage from '../../../utils/getErrorMessage';
-import styles from '../../../styles';
+import { useLumenColors, useLumenStyles } from '../../../styles';
 
 export default function StudentSubmissionForm({ assignment, submission, onSubmitted, readOnly = false }) {
+  const styles = useLumenStyles();
+  const colors = useLumenColors();
   const [text, setText] = useState(submission?.text || '');
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -63,46 +66,97 @@ export default function StudentSubmissionForm({ assignment, submission, onSubmit
   };
 
   return (
-    <View>
+    <View style={local.wrap}>
       {submission ? (
-        <View style={styles.confirmBox}>
-          <Text style={styles.quizStatus}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
+        <View style={[local.submittedCard, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+          <View style={local.submittedTop}>
+            <View style={local.submittedInfo}>
+              <Text style={[local.monoTag, { color: colors.primary }]}>SUBMITTED</Text>
+              <Text style={[local.fileText, { color: colors.text }]}>
+                {submission.fileName || 'Written response'} · {new Date(submission.submittedAt).toLocaleString()}
+              </Text>
+              <Text style={[local.subMeta, { color: colors.mutedText }]}>
+                {submission.grade !== undefined ? `Grade: ${submission.grade}/${assignment.maxMarks}` : 'Not graded yet'}
+              </Text>
+              {submission.feedback ? (
+                <Text style={[local.subMeta, { color: colors.text }]}>Feedback: {submission.feedback}</Text>
+              ) : null}
+            </View>
+            <View style={[local.checkCircle, { backgroundColor: colors.action }]}>
+              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.onAction} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M20 6 9 17l-5-5" />
+              </Svg>
+            </View>
+          </View>
           {submission.hasFile ? (
-            <>
-              <Text style={styles.courseLecturer}>{submission.fileName || 'Submission file'}</Text>
-              <DocumentActions document={{ kind: 'submission', id: submission._id, name: submission.fileName || 'Submission file' }} />
-            </>
+            <DocumentActions document={{ kind: 'submission', id: submission._id, name: submission.fileName || 'Submission file' }} />
           ) : null}
-          {submission.grade !== undefined ? (
-            <Text style={styles.quizStatus}>Grade: {submission.grade}/{assignment.maxMarks}</Text>
-          ) : <Text style={styles.quizStatus}>Not graded yet</Text>}
-          {submission.feedback ? <Text style={styles.courseDescription}>Feedback: {submission.feedback}</Text> : null}
         </View>
       ) : null}
+
       {readOnly ? null : (
-        <>
-      <TextInput
-        accessibilityLabel="Written assignment answer"
-        style={[styles.input, styles.multilineInput]}
-        placeholder="Write your answer (optional if you attach a file)"
-        value={text}
-        onChangeText={setText}
-        multiline
-      />
-      <Pressable accessibilityRole="button" style={styles.secondaryAction} onPress={chooseFile}>
-        <Text style={styles.secondaryButtonText}>
-          {file?.name || submission?.fileName || 'Choose a PDF, Word, or PowerPoint file'}
-        </Text>
-      </Pressable>
-      <Text style={styles.courseLecturer}>
-        Files can be up to {MAX_UPLOAD_SIZE_MB} MB. Resubmitting replaces your current answer.
-      </Text>
-      <AppButton onPress={submit} loading={saving}>
-        <Text style={styles.buttonText}>{submission ? 'Update submission' : 'Submit work'}</Text>
-      </AppButton>
-      {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
-        </>
+        <View style={local.formStack}>
+          <View style={[local.uploadZone, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[local.uploadIconBox, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.primary} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <Polyline points="17 8 12 3 7 8" />
+                <Line x1={12} x2={12} y1={3} y2={15} />
+              </Svg>
+            </View>
+            <Text style={[local.fileText, { color: colors.text }]}>
+              {file?.name || submission?.fileName || 'No file chosen yet'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={chooseFile}
+              style={[local.chooseBtn, { backgroundColor: colors.softSurface, borderColor: colors.border }]}
+            >
+              <Text style={[local.chooseText, { color: colors.primary }]}>Choose file</Text>
+            </Pressable>
+            <Text style={[local.monoHint, { color: colors.mutedText }]}>
+              PDF, DOCX, or PPTX · Max {MAX_UPLOAD_SIZE_MB} MB
+            </Text>
+          </View>
+
+          <TextInput
+            accessibilityLabel="Written assignment answer"
+            placeholder="Write your answer (optional if you attach a file)"
+            placeholderTextColor={colors.mutedText}
+            value={text}
+            onChangeText={setText}
+            multiline
+            style={[local.textArea, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <AppButton onPress={submit} loading={saving}>
+            <Text style={styles.buttonText}>{submission ? 'Update assignment' : 'Submit assignment'}</Text>
+          </AppButton>
+
+          {message ? (
+            <Text accessibilityRole="alert" style={[local.msg, { color: colors.text }]}>{message}</Text>
+          ) : null}
+        </View>
       )}
     </View>
   );
 }
+
+const local = StyleSheet.create({
+  wrap: { gap: 12 },
+  submittedCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 6 },
+  submittedTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  submittedInfo: { flex: 1, minWidth: 0, gap: 3 },
+  monoTag: { fontFamily: 'LumenMono', fontSize: 11, letterSpacing: 0.6 },
+  fileText: { fontFamily: 'LumenBody', fontSize: 13, fontWeight: '600' },
+  subMeta: { fontFamily: 'LumenBody', fontSize: 12 },
+  checkCircle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  formStack: { gap: 10 },
+  uploadZone: { borderRadius: 18, borderWidth: 1, padding: 16, alignItems: 'center', gap: 8 },
+  uploadIconBox: { width: 48, height: 48, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chooseBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 9999, borderWidth: 1, justifyContent: 'center' },
+  chooseText: { fontFamily: 'LumenDisplay', fontSize: 13, fontWeight: '700' },
+  monoHint: { fontFamily: 'LumenMono', fontSize: 11 },
+  textArea: { minHeight: 84, borderRadius: 16, borderWidth: 1, padding: 14, fontFamily: 'LumenBody', fontSize: 14, textAlignVertical: 'top' },
+  msg: { fontFamily: 'LumenBody', fontSize: 13, textAlign: 'center' },
+});

@@ -47,7 +47,7 @@ const changePassword = async (req, res) => {
         return res.status(400).json({ message: 'Enter your current password and a new password of at least 6 characters and at most 72 bytes.' });
     }
 
-    const user = await User.findById(req.user._id).select('+password +passwordVersion');
+    const user = await User.findById(req.user._id).select('+password +passwordVersion +passwordResetDigest +passwordResetExpiresAt +passwordResetSentAt');
     if (!user || user.passwordVersion !== req.user.passwordVersion) {
         return res.status(401).json({ message: 'Sign in again to change your password.' });
     }
@@ -60,6 +60,9 @@ const changePassword = async (req, res) => {
 
     user.$where = { password: user.password, isActive: { $ne: false } };
     user.password = newPassword;
+    user.passwordResetDigest = undefined;
+    user.passwordResetExpiresAt = undefined;
+    user.passwordResetSentAt = undefined;
     user.passwordVersion = (user.passwordVersion ?? 0) + 1;
     const token = generateToken(user);
     try {

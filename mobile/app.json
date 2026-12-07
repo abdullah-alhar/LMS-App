@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "Lumen",
     "slug": "mobile",
     "scheme": "lmsapp",
     "version": "1.0.0",
@@ -24,7 +24,13 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "expo-font",
+      ["expo-image-picker", {
+        "photosPermission": "Allow Lumen to choose a profile photo.",
+        "cameraPermission": "Allow Lumen to take a profile photo.",
+        "microphonePermission": false
+      }]
     ],
     "experiments": {
       "typedRoutes": true
