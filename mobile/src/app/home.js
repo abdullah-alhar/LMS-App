@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -23,7 +23,6 @@ export default function HomeScreen() {
   const [loadingCourses, setLoadingCourses] = useState(false);
   const [accountError, setAccountError] = useState('');
   const [courseError, setCourseError] = useState('');
-  const [retryAccountLoad, setRetryAccountLoad] = useState(0);
 
   const loadMyCourses = useCallback(async () => {
     setCourseError('');
@@ -60,40 +59,36 @@ export default function HomeScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    const loadUser = async () => {
-      setAccountError('');
-      setLoadingAccount(true);
-
-      try {
-        const response = await getCurrentUser();
-        setUser(response.data);
-      } catch (err) {
-        if (err.response?.status === 401) {
-          await clearSessionToken();
-          router.replace('/');
-        } else {
-          setAccountError(
-            getErrorMessage(err, 'Could not load your account')
-          );
-        }
-      } finally {
-        setLoadingAccount(false);
-      }
-    };
-
-    loadUser();
-  }, [retryAccountLoad]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (user?.role === 'student') {
+  const loadAccount = useCallback(async (signal) => {
+    setAccountError('');
+    setLoadingAccount(true);
+    try {
+      const response = await getCurrentUser();
+      if (signal?.aborted) return;
+      setUser(response.data);
+      if (response.data.role === 'student') {
         loadMyCourses();
-      } else if (user) {
-        loadManagedCourses(user);
+      } else {
+        loadManagedCourses(response.data);
       }
-    }, [user, loadMyCourses, loadManagedCourses])
-  );
+    } catch (err) {
+      if (signal?.aborted) return;
+      if (err.response?.status === 401) {
+        await clearSessionToken();
+        router.replace('/');
+      } else {
+        setAccountError(getErrorMessage(err, 'Could not load your account'));
+      }
+    } finally {
+      if (!signal?.aborted) setLoadingAccount(false);
+    }
+  }, [loadMyCourses, loadManagedCourses]);
+
+  useFocusEffect(useCallback(() => {
+    const controller = new AbortController();
+    loadAccount(controller.signal);
+    return () => controller.abort();
+  }, [loadAccount]));
 
   const handleLogout = async () => {
     await clearSessionToken();
@@ -109,7 +104,7 @@ export default function HomeScreen() {
       <ErrorState
         title="LMS App"
         message={accountError}
-        onRetry={() => setRetryAccountLoad((attempt) => attempt + 1)}
+        onRetry={() => loadAccount()}
       />
     );
   }
@@ -127,6 +122,12 @@ export default function HomeScreen() {
           <Text style={styles.logoutButtonText}>Log out</Text>
         </Pressable>
       </View>
+
+      <Link href="/profile" asChild>
+        <Pressable accessibilityRole="button" style={styles.browseButton}>
+          <Text style={styles.browseButtonText}>My profile</Text>
+        </Pressable>
+      </Link>
 
       <Link href="/downloads" asChild>
         <Pressable accessibilityRole="button" style={styles.browseButton}>

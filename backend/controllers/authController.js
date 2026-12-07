@@ -43,7 +43,7 @@ const login = async (req, res) => {
     }
 
     //find the user and password check
-    const user = await User.findOne({ email: email?.toLowerCase().trim() }).select('+password');
+    const user = await User.findOne({ email: email?.toLowerCase().trim() }).select('+password +passwordVersion');
 
     //for no user or wrong password
     if (!user || !(await bcrypt.compare(password, user.password))) {
@@ -65,7 +65,9 @@ const login = async (req, res) => {
 };
 
 const getMe = async (req, res) => {
-  res.status(200).json(req.user);
+  const account = req.user.toObject();
+  delete account.passwordVersion;
+  res.status(200).json(account);
 };
 
 module.exports = { register, login, getMe };

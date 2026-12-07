@@ -22,6 +22,15 @@ const userSchema = new mongoose.Schema(
             minlength: [6, 'Password must be at least 6 characters'],
             select: false, 
         },
+        passwordVersion: {
+            type: Number,
+            default: 0,
+            select: false,
+        },
+        avatar: {
+            url: String,
+            publicId: String,
+        },
         role: {
             type: String,
             enum: ['student', 'lecturer', 'admin'],
