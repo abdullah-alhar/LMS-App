@@ -11,10 +11,13 @@ const materialSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: { values: ['file', 'video', 'link'], message: 'Type must be file, video or link' },
+      enum: { values: ['file', 'video', 'link', 'private-video'], message: 'Type must be file, video or link' },
       required: [true, 'Type is required'],
     },
-    url: { type: String, required: true },
+    url: { type: String, required() { return this.type !== 'private-video'; } },
+    muxUploadId: { type: String, required() { return this.type === 'private-video'; } },
+    muxAssetId: String,
+    muxPlaybackId: String,
     publicId: { type: String },   // Cloudinary's id, needed to delete the file later
     deliveryType: String,
     fileName: { type: String },

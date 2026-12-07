@@ -6,6 +6,7 @@ const { enrol, unenrol, getCourseStudents, getMyCourses } = require('../controll
 const { addMaterial, getMaterials, getMaterialFile, deleteMaterial } = require('../controllers/materialController');
 const { createQuiz, getQuizzes } = require('../controllers/quizController');
 const { createAssignment, getAssignments } = require('../controllers/assignmentController');
+const { addPrivateVideo, getPrivateVideoPlayback } = require('../controllers/privateVideoController');
 const upload = require('../middleware/uploadMiddleware');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
@@ -40,6 +41,8 @@ router
     .get(getMaterials) //owner, admin or enrolled students
     .post(authorize(['lecturer', 'admin']), upload.single('file'), addMaterial);
 
+router.post('/:id/private-videos', authorize(['lecturer', 'admin']), addPrivateVideo);
+router.get('/:id/materials/:materialId/playback', getPrivateVideoPlayback);
 router.get('/:id/materials/:materialId/file', getMaterialFile);
 router.delete('/:id/materials/:materialId', authorize(['lecturer', 'admin']), deleteMaterial);
 

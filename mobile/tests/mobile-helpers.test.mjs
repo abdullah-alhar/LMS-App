@@ -4,6 +4,7 @@ import getRouteParam from '../src/utils/getRouteParam.js';
 import getErrorMessage from '../src/utils/getErrorMessage.js';
 import { isCourseManager } from '../src/features/courses/courseAccess.js';
 import { documentEndpoint, isPdf } from '../src/features/documents/documentPaths.js';
+import { webUrl, youtubeVideoId } from '../src/features/materials/materialUrls.js';
 
 test('route params use the first value when Expo Router returns an array', () => {
   assert.equal(getRouteParam(['course-1', 'ignored']), 'course-1');
@@ -41,4 +42,26 @@ test('PDF preview is offered only for PDF filenames', () => {
   assert.equal(isPdf('Program Transfer Form.PDF'), true);
   assert.equal(isPdf('Transfer Form.docx'), false);
   assert.equal(isPdf('Transfer Form.pdf.pptx'), false);
+});
+
+test('YouTube materials accept known video URLs and reject lookalike hosts', () => {
+  const id = 'abcdefghijk';
+  for (const url of [
+    `https://www.youtube.com/watch?list=example&v=${id}`,
+    `https://youtu.be/${id}?si=example`,
+    `https://m.youtube.com/shorts/${id}`,
+    `https://www.youtube-nocookie.com/embed/${id}`,
+  ]) assert.equal(youtubeVideoId(url), id);
+
+  assert.equal(youtubeVideoId(`https://youtube.com.example/watch?v=${id}`), null);
+  assert.equal(youtubeVideoId('https://youtube.com/watch?v=too-short'), null);
+  assert.equal(youtubeVideoId(`https://youtube.com/shorts/${id}/extra`), null);
+});
+
+test('the course browser accepts web addresses without embedded credentials', () => {
+  assert.equal(webUrl('https://example.test/path')?.hostname, 'example.test');
+  assert.equal(webUrl('http://example.test/path')?.protocol, 'http:');
+  assert.equal(webUrl('javascript:alert(1)'), null);
+  assert.equal(webUrl('file:///private/document.pdf'), null);
+  assert.equal(webUrl('https://name:pass@example.test'), null);
 });

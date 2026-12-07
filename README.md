@@ -126,3 +126,14 @@ Open the `postman/collections/LMS API` folder in Postman.
 
 ## Author
 Abdullah — https://github.com/abdullah-alhar
+
+## Private course videos
+
+Add a **Private video** material and select the original video file. The app uploads it directly to Mux, which processes it for streaming. A lecturer can replace a YouTube lesson by uploading its original file, checking playback, and then removing the old YouTube material.
+
+Configure these values in the backend environment and restart the API:
+
+- `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` from a Mux Video API access token with read/write permissions.
+- `MUX_SIGNING_KEY_ID` and `MUX_SIGNING_PRIVATE_KEY` from a signing key in the same Mux environment. Use the base64-encoded PEM key for the latter.
+
+The playback endpoint checks course access before issuing a URL signed for a single video. Links expire after 10 minutes. The mobile player renews its URL during longer sessions and attempts to resume at the current position. All credentials belong on the backend.

@@ -1,3 +1,4 @@
+const { deletePrivateVideo } = require('../utils/muxVideo');
 const Course = require('../models/Course');
 const Material = require('../models/Material');
 const { authenticated, cleanFileName, documentMetadata, sendDocument, deleteDocument } = require('../utils/documentFiles');
@@ -6,8 +7,14 @@ const { canManage, canView } = require('../utils/permissions');
 
 const youtubePattern = /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/;
 const linkPattern = /^https?:\/\/\S+$/;
-const materialResponse = (material) =>
-  material.type === 'file' ? documentMetadata(material, 'url') : material;
+const materialResponse = (material) => {
+  if (material.type === 'file') return documentMetadata(material, 'url');
+  if (material.type === 'private-video') {
+    const { _id, title, type, muxPlaybackId } = material;
+    return { _id, title, type, ready: Boolean(muxPlaybackId) };
+  }
+  return material;
+};
 
 // POST /api/courses/:id/materials
 const addMaterial = async (req, res) => {
@@ -20,6 +27,9 @@ const addMaterial = async (req, res) => {
   const { title, type, url } = req.body || {};
   if (!title || !title.trim()) {
     return res.status(400).json({ message: 'Title is required' });
+  }
+  if (!['file', 'video', 'link'].includes(type)) {
+    return res.status(400).json({ message: 'Invalid material type' });
   }
   const data = { course: course._id, title, type, uploadedBy: req.user._id };
 
@@ -86,6 +96,7 @@ const deleteMaterial = async (req, res) => {
   if (material.publicId) {
     await deleteDocument(material);
   }
+  if (material.type === 'private-video') await deletePrivateVideo(material);
   await material.deleteOne();
   res.status(200).json({ message: 'Material deleted' });
 };

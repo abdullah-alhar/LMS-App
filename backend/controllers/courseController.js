@@ -1,5 +1,6 @@
 const Course = require('../models/Course');
 const Enrolment = require('../models/Enrolment');
+const { deletePrivateVideo } = require('../utils/muxVideo');
 const Material = require('../models/Material');
 const Quiz = require('../models/Quiz');
 const { deleteDocument } = require('../utils/documentFiles');
@@ -81,6 +82,7 @@ const deleteCourse = async (req, res) => {
     const materials = await Material.find({ course: course._id });
     for (const m of materials) {
         if (m.publicId) await deleteDocument(m);
+        if (m.type === 'private-video') await deletePrivateVideo(m);
     }
     const quizIds = await Quiz.find({ course: course._id }).distinct('_id');
     await QuizAttempt.deleteMany({ quiz: { $in: quizIds } });
