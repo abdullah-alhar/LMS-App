@@ -54,6 +54,15 @@ export default function YouTubeLessonPlayer({ id, title, baseUrl }) {
     setPausing(false);
   };
 
+  useEffect(() => {
+    if (!session || !loading) return;
+    const timer = setTimeout(() => {
+      setError('The video took too long to start. Please try again.');
+      stop();
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [session, loading]);
+
   const command = (name, value) => {
     webView.current?.injectJavaScript(`window.lmsPlayer?.${name}(${JSON.stringify(value)}); true;`);
   };

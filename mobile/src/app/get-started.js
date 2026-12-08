@@ -1,23 +1,26 @@
+import ThemeSwitch from '../components/ThemeSwitch';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import AppButton from '../components/AppButton';
-import LumenOrbit from '../components/LumenOrbit';
-import ThemeSwitch from '../components/ThemeSwitch';
 import { useLumenColors, useLumenTheme } from '../styles';
 import { welcomeArt } from '../styles/lumenArtwork';
 
 export default function GetStartedScreen() {
   const colors = useLumenColors();
   const { reduceMotion } = useLumenTheme();
+  const { height } = useWindowDimensions();
   const [floatY] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      floatY.setValue(0);
+      return;
+    }
     const anim = Animated.loop(
       Animated.sequence([
-        Animated.timing(floatY, { toValue: -8, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(floatY, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(floatY, { toValue: -8, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true, isInteraction: false }),
+        Animated.timing(floatY, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true, isInteraction: false }),
       ]),
     );
     anim.start();
@@ -25,24 +28,15 @@ export default function GetStartedScreen() {
   }, [floatY, reduceMotion]);
 
   return (
-    <View style={styles.page}>
-      <View style={styles.hero}>
-        <LumenOrbit style={StyleSheet.absoluteFill} />
-        <View style={styles.topActions}>
-          <ThemeSwitch onDarkSurface />
-        </View>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <View style={[styles.hero, { minHeight: Math.min(430, height * 0.48) }]}>
+        <View style={styles.themeAction}><ThemeSwitch onDarkSurface /></View>
         <Animated.View style={[styles.artFrame, { transform: [{ translateY: floatY }] }]}>
-          <View style={styles.previewCard}>
-            <Text style={styles.previewMono}>MY COURSES</Text>
-            <Text style={styles.previewTitle}>Learning workspace</Text>
-            <View style={styles.previewBar} />
-            <View style={[styles.previewBar, { width: '58%' }]} />
-          </View>
           <Image
             source={welcomeArt}
             accessibilityLabel="Interactive Lumen learning workspace with course modules and progress ring"
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
+            style={styles.art}
+            resizeMode="contain"
           />
         </Animated.View>
       </View>
@@ -51,7 +45,7 @@ export default function GetStartedScreen() {
         <Text style={[styles.wordmark, { color: colors.primary }]}>LUMEN</Text>
         <View style={styles.copyBlock}>
           <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
-            Let’s Get You Set Up for Learning
+            {'Let’s Get You Set\nUp for Learning'}
           </Text>
           <Text style={[styles.body, { color: colors.mutedText }]}>
             Organize your courses, track progress, and stay on top of every session in one clear workspace.
@@ -61,15 +55,15 @@ export default function GetStartedScreen() {
           <Text style={styles.ctaText}>Get started</Text>
         </AppButton>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#031427' },
+  content: { flexGrow: 1 },
   hero: {
     flex: 1,
-    minHeight: 340,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,
@@ -77,36 +71,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  topActions: {
-    position: 'absolute',
-    top: 16,
-    right: 20,
-    zIndex: 10,
-  },
-  artFrame: {
-    width: '100%',
-    maxWidth: 340,
-    aspectRatio: 1.08,
-    borderRadius: 24,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#0B1C30',
-    borderWidth: 1,
-    borderColor: 'rgba(147,204,255,0.32)',
-  },
-  previewCard: {
-    width: '74%',
-    borderRadius: 22,
-    padding: 20,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(147,204,255,0.45)',
-    backgroundColor: '#0B1C30',
-  },
-  previewMono: { color: '#93CCFF', fontSize: 11, fontFamily: 'LumenMono', letterSpacing: 0.6 },
-  previewTitle: { color: '#F8F9FF', fontSize: 22, fontFamily: 'LumenDisplay' },
-  previewBar: { borderRadius: 5, height: 8, width: '80%', backgroundColor: '#284866' },
+  themeAction: { position: 'absolute', right: 20, top: 12, zIndex: 1 },
+  artFrame: { width: '100%', maxWidth: 360, aspectRatio: 1, borderRadius: 24, overflow: 'hidden' },
+  art: { width: '100%', height: '100%' },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -124,7 +91,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   copyBlock: {
-    maxWidth: 320,
+    maxWidth: 310,
     gap: 8,
     alignItems: 'center',
   },
@@ -141,6 +108,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
   },
-  cta: { width: '100%', marginTop: 4 },
+  cta: { width: '100%', marginTop: 0 },
   ctaText: { color: '#001D31', fontFamily: 'LumenDisplay', fontSize: 15, fontWeight: '700' },
 });

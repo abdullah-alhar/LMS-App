@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link, router, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import ContentSkeleton from '../components/ContentSkeleton';
 import ErrorState from '../components/ErrorState';
@@ -11,7 +11,6 @@ import { getCurrentUser } from '../services/authService';
 import { getMyTasks } from '../services/assignmentService';
 import { getCourses, getDashboardStats, getMyCourses } from '../services/courseService';
 import { getRecentCourse } from '../services/recentCourseStorage';
-import { clearSessionToken } from '../services/sessionStorage';
 import { getPendingLecturers } from '../services/userService';
 import { courseCoverSource, spotlightArt } from '../styles/lumenArtwork';
 import { useLumenColors } from '../styles';
@@ -35,7 +34,6 @@ export default function HomeScreen() {
   const [loadingAccount, setLoadingAccount] = useState(true);
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [accountError, setAccountError] = useState('');
-  const [courseError, setCourseError] = useState('');
   const [recentCourse, setRecentCourse] = useState(null);
   const [nextAssignment, setNextAssignment] = useState(null);
   const [approvalCount, setApprovalCount] = useState(null);
@@ -43,7 +41,6 @@ export default function HomeScreen() {
 
   const loadAccount = useCallback(async (signal) => {
     setAccountError('');
-    setCourseError('');
     if (!hasLoadedRef.current) {
       setLoadingAccount(true);
       setLoadingCourses(true);
@@ -54,17 +51,15 @@ export default function HomeScreen() {
       if (signal?.aborted) return;
       const account = response.data;
       setUser(account);
-      setLoadingAccount(false);
 
-      const dashPromise = getDashboardStats().then(({ data }) => {
+      await getDashboardStats().then(({ data }) => {
         if (!signal?.aborted) setStats(data);
-      }).catch(() => {});
+      });
 
       if (account.role === 'student') {
         const [coursesRes, recentId] = await Promise.all([
           getMyCourses(),
-          getRecentCourse(account._id).catch(() => null),
-          dashPromise,
+          getRecentCourse(account._id),
         ]);
         if (signal?.aborted) return;
         setCourses(coursesRes.data);
@@ -78,34 +73,17 @@ export default function HomeScreen() {
         setCourses(visibleCourses);
 
         if (account.role === 'lecturer') {
-          await Promise.all([
-            dashPromise,
-            getMyTasks().then(({ data }) => {
-              if (!signal?.aborted) {
-                setNextAssignment(data.find((item) => Date.parse(item.dueDate) > Date.now()) || null);
-              }
-            }).catch(() => {}),
-          ]);
+          const { data } = await getMyTasks();
+          if (!signal?.aborted) setNextAssignment(data.find((item) => Date.parse(item.dueDate) > Date.now()) || null);
         } else {
-          await Promise.all([
-            dashPromise,
-            getPendingLecturers().then(({ data }) => {
-              if (!signal?.aborted) setApprovalCount(data.length);
-            }).catch(() => {}),
-          ]);
+          const { data } = await getPendingLecturers();
+          if (!signal?.aborted) setApprovalCount(data.length);
         }
       }
       hasLoadedRef.current = true;
     } catch (err) {
       if (signal?.aborted) return;
-      if (err.response?.status === 401) {
-        await clearSessionToken();
-        router.replace('/login');
-      } else if (!hasLoadedRef.current) {
-        setAccountError(getErrorMessage(err, 'Could not load your account'));
-      } else {
-        setCourseError(getErrorMessage(err, 'Could not refresh courses'));
-      }
+      setAccountError(getErrorMessage(err, 'Could not load your home screen'));
     } finally {
       if (!signal?.aborted) {
         setLoadingAccount(false);
@@ -179,7 +157,7 @@ export default function HomeScreen() {
                 ) : (
                   <>
                     <View style={[local.spotlightCard, { borderColor: colors.darkBorder }]}>
-                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" accessible={false} />
+                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" accessible={false} />
                       <View style={local.spotlightShade} pointerEvents="none" />
                       <View style={local.spotlightTop}>
                         <View style={local.spotlightCopy}>
@@ -229,11 +207,7 @@ export default function HomeScreen() {
                       </Text>
                     </View>
 
-                    {courseError ? (
-                      <View style={[local.glassCard, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
-                        <Text style={[local.bodySm, { color: colors.text }]}>{courseError}</Text>
-                      </View>
-                    ) : courses.length === 0 ? (
+                    {courses.length === 0 ? (
                       <View style={[local.glassCard, { backgroundColor: colors.glass, borderColor: colors.glassBorder, alignItems: 'center', paddingVertical: 24, gap: 12 }]}>
                         <Text style={[local.cardTitle, { color: colors.text }]}>No enrolled courses yet</Text>
                         <Link href="/browse-courses" asChild>
@@ -278,7 +252,7 @@ export default function HomeScreen() {
                 ) : (
                   <>
                     <View style={[local.spotlightCard, { borderColor: colors.darkBorder }]}>
-                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" accessible={false} />
+                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" accessible={false} />
                       <View style={local.spotlightShade} pointerEvents="none" />
                       <View style={local.spotlightTop}>
                         <View style={local.spotlightCopy}>
@@ -425,7 +399,7 @@ export default function HomeScreen() {
                     </View>
 
                     <View style={[local.spotlightCard, { borderColor: colors.darkBorder }]}>
-                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" accessible={false} />
+                      <Image source={spotlightArt} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" accessible={false} />
                       <View style={local.spotlightShade} pointerEvents="none" />
                       <View style={local.spotlightTop}>
                         <View style={local.spotlightCopy}>
@@ -529,7 +503,7 @@ const local = StyleSheet.create({
     overflow: 'hidden',
   },
   spotlightShade: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(3, 20, 39, 0.72)',
   },
   spotlightTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },

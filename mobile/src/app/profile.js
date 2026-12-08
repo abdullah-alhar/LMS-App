@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -29,7 +29,6 @@ export default function ProfileScreen() {
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [saving, setSaving] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const hasLoadedRef = useRef(false);
 
   const loadProfile = useCallback(async () => {
     setLoadError('');
@@ -37,16 +36,8 @@ export default function ProfileScreen() {
       const { data } = await getCurrentUser();
       setAccount(data);
       setNameInput(data.name || '');
-      hasLoadedRef.current = true;
     } catch (error) {
-      if (error.response?.status === 401) {
-        await clearSessionToken().catch(() => {});
-        router.replace('/login');
-        return;
-      }
-      if (!hasLoadedRef.current) {
-        setLoadError(getErrorMessage(error, 'Could not load your profile.'));
-      }
+      setLoadError(getErrorMessage(error, 'Could not load your profile.'));
     }
   }, []);
 
@@ -124,8 +115,8 @@ export default function ProfileScreen() {
       try {
         await saveSessionToken(data.token, account._id);
       } catch {
-        await clearSessionToken().catch(() => {});
-        router.replace('/login');
+        await clearSessionToken();
+        setModalError('Password changed. Your new session could not be saved. Please sign in again.');
         return;
       }
       setCurrentPassword('');
@@ -141,8 +132,12 @@ export default function ProfileScreen() {
   };
 
   const handleLogout = async () => {
-    await clearSessionToken().catch(() => {});
-    router.replace('/login');
+    try {
+      await clearSessionToken();
+      router.replace('/login');
+    } catch {
+      setFeedback('Could not sign out on this device. Please try again.');
+    }
   };
 
   const role = account?.role || 'student';
@@ -489,7 +484,7 @@ const local = StyleSheet.create({
   },
   rowBorder: { borderTopWidth: 1 },
   actionLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
-  iconBox: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  iconBox: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   actionCopy: { flex: 1, minWidth: 0 },
   actionTitle: { fontFamily: 'LumenBody', fontSize: 15, fontWeight: '500' },
   actionSub: { fontFamily: 'LumenBody', fontSize: 13 },

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 import ThemeWipe from '../components/ThemeWipe';
@@ -10,6 +10,9 @@ import { LumenTheme } from '../styles';
 import { colors, darkColors } from '../styles/theme';
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  const splash = pathname === '/';
+  const darkHero = ['/', '/get-started', '/login', '/forgot-password', '/register', '/pending-approval'].includes(pathname);
   const [fontsReady, fontError] = useFonts({
     LumenBody: require('../../assets/lumen/InterRegular.ttf'),
     LumenDisplay: require('../../assets/lumen/InterDisplay.ttf'),
@@ -18,13 +21,19 @@ export default function RootLayout() {
   const [mode, setMode] = useState('light');
   const [reduceMotion, setReduceMotion] = useState(false);
   const [wipe, setWipe] = useState(null);
+  const toggling = useRef(false);
   const captureAreaRef = useRef(null);
 
   useEffect(() => {
     let active = true;
     AccessibilityInfo.isReduceMotionEnabled().then((value) => {
       if (active) setReduceMotion(value);
-    }).catch(() => {});
+    }).catch(() => {
+      if (active) {
+        setReduceMotion(true);
+        Alert.alert('Motion settings unavailable', 'Lumen will use reduced motion.');
+      }
+    });
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
     return () => { active = false; subscription.remove(); };
   }, []);
@@ -32,7 +41,7 @@ export default function RootLayout() {
   const backgroundColor = mode === 'dark' ? darkColors.page : colors.page;
 
   const toggle = useCallback(async () => {
-    if (wipe) return;
+    if (toggling.current) return;
     const nextMode = mode === 'dark' ? 'light' : 'dark';
     const previousColor = mode === 'dark' ? darkColors.page : colors.page;
 
@@ -41,6 +50,7 @@ export default function RootLayout() {
       return;
     }
 
+    toggling.current = true;
     let snapshot = null;
     if (Platform.OS !== 'web' && captureAreaRef.current) {
       try {
@@ -56,21 +66,26 @@ export default function RootLayout() {
 
     setWipe({ snapshot, previousColor, key: Date.now() });
     setMode(nextMode);
-  }, [mode, reduceMotion, wipe]);
+  }, [mode, reduceMotion]);
 
-  const finishWipe = useCallback(() => setWipe(null), []);
+  const finishWipe = useCallback(() => {
+    toggling.current = false;
+    setWipe(null);
+  }, []);
 
   if (!fontsReady && !fontError) return null;
 
   const tabAnimation = reduceMotion ? 'none' : 'fade';
+  const authAnimation = reduceMotion ? 'none' : 'fade';
   const pushAnimation = reduceMotion ? 'none' : 'slide_from_right';
 
   return (
     <LumenTheme.Provider value={{ mode, toggle, reduceMotion }}>
       <View style={{ flex: 1, backgroundColor }}>
         <View ref={captureAreaRef} collapsable={false} style={{ flex: 1, backgroundColor }}>
-          <SafeAreaView style={{ flex: 1, backgroundColor }} edges={['top', 'right', 'bottom', 'left']}>
-            <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+          <SafeAreaView style={{ flex: 1, backgroundColor: darkHero ? '#031427' : backgroundColor }} edges={splash ? ['left', 'right'] : ['top', 'left', 'right']}>
+            <SafeAreaView style={{ flex: 1, backgroundColor }} edges={splash ? [] : ['bottom']}>
+            <StatusBar style={darkHero || mode === 'dark' ? 'light' : 'dark'} />
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -81,10 +96,10 @@ export default function RootLayout() {
             >
               <Stack.Screen name="index" options={{ animation: tabAnimation }} />
               <Stack.Screen name="get-started" options={{ animation: tabAnimation }} />
-              <Stack.Screen name="login" options={{ animation: tabAnimation }} />
-              <Stack.Screen name="register" options={{ animation: pushAnimation }} />
-              <Stack.Screen name="forgot-password" options={{ animation: pushAnimation }} />
-              <Stack.Screen name="pending-approval" options={{ animation: pushAnimation }} />
+              <Stack.Screen name="login" options={{ animation: authAnimation }} />
+              <Stack.Screen name="register" options={{ animation: authAnimation }} />
+              <Stack.Screen name="forgot-password" options={{ animation: authAnimation }} />
+              <Stack.Screen name="pending-approval" options={{ animation: authAnimation }} />
               <Stack.Screen name="home" options={{ animation: tabAnimation, animationDuration: 220 }} />
               <Stack.Screen name="browse-courses" options={{ animation: tabAnimation, animationDuration: 220 }} />
               <Stack.Screen name="tasks" options={{ animation: tabAnimation, animationDuration: 220 }} />
@@ -99,6 +114,7 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
+            </SafeAreaView>
           </SafeAreaView>
         </View>
         {wipe ? (

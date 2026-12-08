@@ -52,6 +52,36 @@ npx expo start
 
 Scan the QR code with Expo Go. After changing `mobile/.env`, restart Expo so it loads the new address.
 
+## Host the API for installed builds
+
+The APK runs on the phone. Host the Express API at a public HTTPS address so the app can connect outside your local network.
+
+On Render, create a Node Web Service from this repository with the following settings. [Render Express deployment guide](https://render.com/docs/deploy-node-express-app)
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Health Check Path | `/` |
+
+Set `MONGO_URI`, `JWT_SECRET`, and `JWT_EXPIRE` in the host environment. Use the Cloudinary, Mux, and Resend variables in [backend/.env.example](backend/.env.example) for uploads, private video, and password reset email. The host supplies `PORT`. Open the deployed service root and confirm it returns `{"message":"LMS API is running"}`. Run `npm run seed:admin` once from `backend/` with the hosted database URI and your chosen admin credentials.
+
+## Build an Android APK
+
+Run these commands from `mobile/` using the Expo account that will own the app.
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build:configure --platform android
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://YOUR-API-HOST/api --visibility plaintext
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Replace `https://YOUR-API-HOST/api` with the deployed API URL, including `/api`. On the first build, link the app to your Expo project and let EAS generate an Android keystore if you do not already have one. Open the APK download link from the completed build on your Android device to install it. [Expo APK guide](https://docs.expo.dev/build-reference/apk/) · [Expo build environments](https://docs.expo.dev/eas/environment-variables/)
+
+For Google Play, set the same variable in the `production` environment and run `npx eas-cli@latest build --platform android --profile production` to create an AAB. For iOS, use `--platform ios` with the production profile and an Apple Developer account. This project uses `com.abdullahalhar.lumen` as the Android package and iOS bundle identifier. If you already have a store listing, use its existing identifier before building.
+
 ## Main API routes
 Protected routes require an `Authorization: Bearer <token>` header.
 

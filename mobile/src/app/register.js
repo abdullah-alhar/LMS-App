@@ -76,10 +76,10 @@ export default function RegisterScreen() {
       heroArt={registerArt}
       backHref="/login"
       backLabel="Sign in"
-      heading="Create your "
+      heading={"Create your\n"}
       accentText="Lumen"
       headingAfter=" account."
-      heroMinHeight={196}
+      heroMinHeight={200}
       sheetOverlap
     >
       <View style={local.roleGrid}>
@@ -133,7 +133,7 @@ export default function RegisterScreen() {
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
-          style={[local.input, { backgroundColor: colors.softSurface, borderColor: colors.border, color: colors.text }]}
+          style={[local.input, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder, color: colors.text }]}
         />
       </View>
 
@@ -148,13 +148,13 @@ export default function RegisterScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          style={[local.input, { backgroundColor: colors.softSurface, borderColor: colors.border, color: colors.text }]}
+          style={[local.input, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder, color: colors.text }]}
         />
       </View>
 
       <View style={local.fieldGroup}>
         <Text style={[local.monoLabel, { color: colors.mutedText }]}>PASSWORD</Text>
-        <View style={[local.pwShell, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+        <View style={[local.pwShell, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}>
           <TextInput
             accessibilityLabel="Password (at least 6 characters)"
             placeholder="Create a password"
@@ -180,7 +180,7 @@ export default function RegisterScreen() {
 
       <View style={local.fieldGroup}>
         <Text style={[local.monoLabel, { color: colors.mutedText }]}>CONFIRM PASSWORD</Text>
-        <View style={[local.pwShell, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+        <View style={[local.pwShell, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}>
           <TextInput
             accessibilityLabel="Confirm password"
             placeholder="Re-enter password"

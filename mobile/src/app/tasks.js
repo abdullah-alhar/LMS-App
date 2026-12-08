@@ -37,9 +37,7 @@ export default function TasksScreen() {
       setData({ role: account.data.role, tasks: tasks.data, now: Date.now() });
       hasLoadedRef.current = true;
     } catch (err) {
-      if (!hasLoadedRef.current) {
-        setError(getErrorMessage(err, 'Could not load tasks.'));
-      }
+      setError(getErrorMessage(err, 'Could not load tasks.'));
     } finally {
       setLoading(false);
     }

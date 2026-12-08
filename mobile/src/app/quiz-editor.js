@@ -1,3 +1,4 @@
+import ErrorState from '../components/ErrorState';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -32,6 +33,8 @@ export default function QuizEditorScreen() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
+  const [loadError, setLoadError] = useState('');
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     if (!quizId) return;
     const loadQuiz = async () => {
@@ -47,13 +50,13 @@ export default function QuizEditorScreen() {
           marks: String(question.marks),
         })));
       } catch (err) {
-        setMessage(getErrorMessage(err, 'Could not load quiz'));
+        setLoadError(getErrorMessage(err, 'Could not load quiz'));
       } finally {
         setLoadingQuiz(false);
       }
     };
     loadQuiz();
-  }, [quizId]);
+  }, [quizId, reload]);
 
   const updateQuestion = (questionIndex, changes) => {
     setQuestions((current) => current.map((question, index) => (
@@ -149,7 +152,13 @@ export default function QuizEditorScreen() {
           backLabel="Back to quizzes"
         />
 
-        {loadingQuiz ? (
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={() => {
+            setLoadError('');
+            setLoadingQuiz(true);
+            setReload((n) => n + 1);
+          }} />
+        ) : loadingQuiz ? (
           <ContentSkeleton count={3} />
         ) : (
           <View style={local.stack}>

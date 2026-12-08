@@ -46,6 +46,7 @@ export default function CourseAssignmentsScreen() {
   const [submissions, setSubmissions] = useState({});
   const [currentTime, setCurrentTime] = useState(() => Date.now());
   const [expandedId, setExpandedId] = useState('');
+  const [submissionsError, setSubmissionsError] = useState('');
   const [loadingSubmissionsId, setLoadingSubmissionsId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [editingId, setEditingId] = useState('');
@@ -112,13 +113,14 @@ export default function CourseAssignmentsScreen() {
       return;
     }
     setExpandedId(targetId);
+    setSubmissionsError('');
     setLoadingSubmissionsId(targetId);
     setMessage('');
     try {
       const response = await getAssignmentSubmissions(targetId);
       setSubmissions((current) => ({ ...current, [targetId]: response.data }));
     } catch (requestError) {
-      setMessage(getErrorMessage(requestError, 'Could not load submissions'));
+      setSubmissionsError(getErrorMessage(requestError, 'Could not load submissions'));
     } finally {
       setLoadingSubmissionsId('');
     }
@@ -283,7 +285,10 @@ export default function CourseAssignmentsScreen() {
                           </Pressable>
                         )}
 
-                        {expandedId === assignment._id && loadingSubmissionsId !== assignment._id && (submissions[assignment._id] || []).length === 0 ? (
+                        {expandedId === assignment._id && submissionsError ? (
+                          <ErrorState message={submissionsError} onRetry={() => loadSubmissions(assignment._id, false)} />
+                        ) : null}
+                        {expandedId === assignment._id && !submissionsError && loadingSubmissionsId !== assignment._id && (submissions[assignment._id] || []).length === 0 ? (
                           <Text style={[local.bodySm, { color: colors.mutedText, marginTop: 8 }]}>No submissions yet.</Text>
                         ) : null}
                         {expandedId === assignment._id ? (submissions[assignment._id] || []).map((item) => (

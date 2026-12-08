@@ -4,6 +4,7 @@ export const colors = {
   white: '#fff',
   surface: '#FFFFFF',
   page: '#F8F9FF',
+  inputBorder: '#737D90',
   primary: '#006194',
   primaryTint: 'rgba(84, 179, 248, 0.18)',
   text: '#0B1C30',
@@ -37,6 +38,7 @@ export const colors = {
 export const darkColors = {
   ...colors,
   page: '#031427',
+  inputBorder: '#68798E',
   surface: '#0B1C30',
   text: '#F8F9FF',
   secondaryText: '#F8F9FF',

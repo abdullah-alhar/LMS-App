@@ -1,9 +1,9 @@
+import ThemeSwitch from './ThemeSwitch';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import LumenOrbit from './LumenOrbit';
+import DriftingBackdrop from './DriftingBackdrop';
 import KeyboardForm from './KeyboardForm';
-import ThemeSwitch from './ThemeSwitch';
 import { authArt } from '../styles/lumenArtwork';
 import { useLumenColors } from '../styles';
 
@@ -12,7 +12,7 @@ export default function AuthScene({
   accentText = '',
   headingAfter = '',
   heroArt = authArt,
-  heroMinHeight = 248,
+  heroMinHeight = 268,
   backHref,
   backLabel = 'Back to Login',
   sheetOverlap = false,
@@ -21,11 +21,12 @@ export default function AuthScene({
   const colors = useLumenColors();
 
   return (
-    <KeyboardForm contentContainerStyle={[styles.page, { backgroundColor: colors.page }]}>
+    <KeyboardForm style={{ backgroundColor: colors.page }} contentContainerStyle={styles.page}>
       <View style={[styles.hero, { minHeight: heroMinHeight }]}>
-        <LumenOrbit style={StyleSheet.absoluteFill} />
-        <Image source={heroArt} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
-        <View style={styles.shade}>
+        <DriftingBackdrop>
+          <Image source={heroArt} style={styles.art} resizeMode="cover" accessible={false} />
+        </DriftingBackdrop>
+        <View style={[styles.heroContent, sheetOverlap && styles.heroContentOverlap]}>
           <View style={styles.headerRow}>
             {backHref ? (
               <Link href={backHref} dismissTo asChild>
@@ -69,15 +70,16 @@ export default function AuthScene({
 const styles = StyleSheet.create({
   page: { flexGrow: 1, backgroundColor: '#031427' },
   hero: { backgroundColor: '#031427', overflow: 'hidden' },
-  shade: {
+  art: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  heroContent: {
     flex: 1,
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 28,
+    paddingTop: 24,
+    paddingBottom: 32,
     gap: 16,
-    backgroundColor: 'rgba(3,20,39,0.70)',
   },
+  heroContentOverlap: { paddingTop: 16, paddingBottom: 48 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
   heading: {
     color: '#F8F9FF',
     fontSize: 28,
-    lineHeight: 33,
+    lineHeight: 32,
     fontFamily: 'LumenDisplay',
     letterSpacing: -0.7,
   },
@@ -128,10 +130,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 24,
-    paddingBottom: 32,
-    gap: 14,
+    paddingBottom: 24,
+    gap: 16,
   },
   sheetOverlap: {
-    marginTop: -18,
+    marginTop: -24,
   },
 });

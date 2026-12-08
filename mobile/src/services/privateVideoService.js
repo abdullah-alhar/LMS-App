@@ -16,7 +16,9 @@ export async function uploadPrivateVideo(courseId, title, asset, onProgress, mod
   } catch (err) {
     // Upload completion can be ambiguous after a connection failure. Keep the record
     // if cleanup fails so a course manager can inspect or remove it from Materials.
-    await deleteCourseMaterial(courseId, data.materialId).catch(() => {});
+    await deleteCourseMaterial(courseId, data.materialId).catch(() => {
+      throw new Error('The upload failed and could not be cleaned up. Check the video in Materials.');
+    });
     throw err;
   }
 }

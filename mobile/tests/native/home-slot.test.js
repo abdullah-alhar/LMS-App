@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import HomeScreen from '../../src/app/home';
 import { getCurrentUser } from '../../src/services/authService';
 import { getMyTasks } from '../../src/services/assignmentService';
@@ -69,4 +69,14 @@ test('HomeScreen renders lecturer and admin views through Expo Router Slot witho
   await render(<HomeScreen />);
   expect(await screen.findByText('Admin home')).toBeOnTheScreen();
   expect(await screen.findByText('Browse & manage courses')).toBeOnTheScreen();
+});
+
+test('a failed dashboard shows an error and retry can reach the empty course list', async () => {
+  getCurrentUser.mockResolvedValue({ data: { _id: 'u1', name: 'Amina', role: 'student' } });
+  getDashboardStats.mockRejectedValueOnce({ response: { status: 503 } });
+  getMyCourses.mockResolvedValue({ data: [] });
+  await render(<HomeScreen />);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/);
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('No enrolled courses yet')).toBeVisible();
 });

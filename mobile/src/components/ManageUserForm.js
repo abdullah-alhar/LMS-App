@@ -43,6 +43,7 @@ export default function ManageUserForm({ user, onCancel, onSaved }) {
       onSaved(data, { created: !user });
     } catch (err) {
       setError(getErrorMessage(err, 'Could not save the account'));
+    } finally {
       setSaving(false);
     }
   };

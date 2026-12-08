@@ -22,7 +22,7 @@ export default function PendingApprovalScreen() {
       heading="Application "
       accentText="in review"
       headingAfter="."
-      heroMinHeight={240}
+      heroMinHeight={268}
       sheetOverlap
     >
       <View style={local.content}>
@@ -124,7 +124,7 @@ export default function PendingApprovalScreen() {
 }
 
 const local = StyleSheet.create({
-  content: { flex: 1, gap: 18 },
+  content: { gap: 16 },
   titleBlock: { gap: 6 },
   headline: { fontFamily: 'LumenDisplay', fontSize: 28, lineHeight: 32, letterSpacing: -0.7 },
   body: { fontFamily: 'LumenBody', fontSize: 13, lineHeight: 19 },

@@ -36,9 +36,7 @@ export default function LecturerMaterialsScreen() {
       hasLoadedRef.current = true;
       setHasLoaded(true);
     } catch (err) {
-      if (!hasLoadedRef.current) {
-        setError(getErrorMessage(err, 'Could not load course materials.'));
-      }
+      setError(getErrorMessage(err, 'Could not load course materials.'));
     } finally {
       setLoading(false);
     }
@@ -109,7 +107,7 @@ export default function LecturerMaterialsScreen() {
               })}
             </ScrollView>
 
-            <CourseMaterialsSection courseId={selectedCourse._id} isManager />
+            <CourseMaterialsSection key={selectedCourse._id} courseId={selectedCourse._id} isManager />
           </View>
         )}
       </ScrollView>

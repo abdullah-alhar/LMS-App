@@ -5,7 +5,7 @@ import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import AppButton from '../components/AppButton';
 import AuthScene from '../components/AuthScene';
 import { getCurrentUser, login } from '../services/authService';
-import { clearSessionToken, getSession, saveSessionToken } from '../services/sessionStorage';
+import { getSession, saveSessionToken } from '../services/sessionStorage';
 import getErrorMessage from '../utils/getErrorMessage';
 import { useLumenColors, useLumenStyles } from '../styles';
 
@@ -16,8 +16,11 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [canRetry, setCanRetry] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [restoring, setRestoring] = useState(true);
   useEffect(() => {
     let active = true;
     const restoreLogin = async () => {
@@ -31,20 +34,24 @@ export default function LoginScreen() {
       } catch (error) {
         if (!active) return;
         if (error?.response?.status === 401) {
-          await clearSessionToken().catch(() => {});
+          setCanRetry(false);
           setMessage('Your saved session expired. Please log in again.');
         } else {
+          setCanRetry('restore');
           setMessage(getErrorMessage(error, 'Could not check your saved login'));
         }
+      } finally {
+        if (active) setRestoring(false);
       }
     };
 
     restoreLogin();
     return () => { active = false; };
-  }, []);
+  }, [restoreAttempt]);
 
   const handleLogin = async () => {
     setMessage('');
+    setCanRetry(false);
     if (!email.trim() || !password) {
       setMessage('Enter your email and password.');
       return;
@@ -60,6 +67,7 @@ export default function LoginScreen() {
       if (err.response?.status === 403 && errorMessage.includes('waiting for admin approval')) {
         router.push('/pending-approval');
       } else {
+        setCanRetry(!err.response || err.response.status >= 500);
         setMessage(errorMessage);
       }
     } finally {
@@ -69,9 +77,9 @@ export default function LoginScreen() {
 
   return (
     <AuthScene
-      heading="Log in to stay on "
+      heading={"Log in to stay on\n"}
       accentText="top of your courses"
-      headingAfter=" and sessions."
+      headingAfter={"\nand sessions."}
     >
       <View style={local.headingWrap}>
         <Text accessibilityRole="header" style={[local.sheetHeading, { color: colors.text }]}>
@@ -98,12 +106,21 @@ export default function LoginScreen() {
             <Line x1={12} x2={12.01} y1={16} y2={16} />
           </Svg>
           <Text accessibilityRole="alert" style={[local.errorText, { color: colors.text }]}>{message}</Text>
+          {canRetry ? (
+            <Pressable accessibilityRole="button" onPress={canRetry === 'restore' ? () => {
+              setRestoring(true);
+              setMessage('');
+              setRestoreAttempt((value) => value + 1);
+            } : handleLogin} style={local.forgotBtn} disabled={loading}>
+              <Text style={[local.accentSm, { color: colors.primary }]}>Retry</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
       <View style={local.fieldGroup}>
         <Text style={[local.monoLabel, { color: colors.mutedText }]}>EMAIL</Text>
-        <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+        <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}>
           <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.mutedText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
             <Rect width={20} height={16} x={2} y={4} rx={2} />
             <Path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
@@ -124,7 +141,7 @@ export default function LoginScreen() {
 
       <View style={local.fieldGroup}>
         <Text style={[local.monoLabel, { color: colors.mutedText }]}>PASSWORD</Text>
-        <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+        <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}>
           <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.mutedText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
             <Rect width={18} height={11} x={3} y={11} rx={2} ry={2} />
             <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -171,8 +188,8 @@ export default function LoginScreen() {
         </View>
       </View>
 
-      <AppButton onPress={handleLogin} disabled={loading} loading={loading}>
-        <Text style={styles.buttonText}>{message ? 'Retry' : 'Sign in'}</Text>
+      <AppButton onPress={handleLogin} disabled={loading || restoring} loading={loading || restoring}>
+        <Text style={styles.buttonText}>Sign in</Text>
       </AppButton>
     </AuthScene>
   );

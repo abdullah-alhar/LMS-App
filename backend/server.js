@@ -1,4 +1,6 @@
-require('dotenv').config(); //load .env
+if (require.main === module) require('dotenv').config();
+const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const express = require('express')
 const cors = require('cors')
 
@@ -9,8 +11,13 @@ app.use(express.json())  //read json sent in request bodies
 //login and register routes
 const authRoutes = require('./routes/authRoutes');
 app.use('/api/auth', authRoutes);
-app.get('/', (req, res) => { //test route
-    res.json({ message: 'LMS API is running'});
+app.get(['/', '/api/health'], (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (mongoose.connection.readyState !== 1) {
+        return res.status(503).json({ message: 'LMS API is running. MongoDB is unavailable.' });
+    }
+    if (req.path === '/') return res.json({ message: 'LMS API is running' });
+    res.json({ status: 'ok', mongodb: 'connected' });
 });
 
 //user routes
@@ -35,10 +42,33 @@ app.use(errorHandler); //catch all other errors
 
 const connectDB = require('./config/db');
 
-connectDB()
-  .then(() => {
-    app.listen(process.env.PORT, () =>
-      console.log(`Server running on port ${process.env.PORT}`)
-    );
-  })
-  .catch((err) => console.log('DB connection failed:', err.message));
+async function start() {
+  const missing = ['MONGO_URI', 'JWT_SECRET', 'JWT_EXPIRE'].filter(key => !process.env[key]?.trim());
+  if (missing.length) throw new Error('Missing required settings: ' + missing.join(', '));
+  try {
+    const probe = jwt.sign({}, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
+    const { iat, exp } = jwt.decode(probe);
+    if (!(exp > iat)) throw new Error();
+  } catch {
+    throw new Error('JWT_EXPIRE must be a positive duration, for example 7d');
+  }
+  const port = Number(process.env.PORT?.trim() || 5001);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT must be a valid port number');
+  await connectDB();
+  const server = app.listen(port);
+  server.once('listening', () => console.log('Server running on port ' + server.address().port));
+  server.once('error', async error => {
+    console.error('Server startup failed:', error.message);
+    process.exitCode = 1;
+    await mongoose.disconnect();
+  });
+}
+
+if (require.main === module) {
+  start().catch(error => {
+    console.error('Server startup failed:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = app;

@@ -10,25 +10,26 @@ const protect = async (req, res, next) => {
     
     const token = header.split(" ")[1]; //"Bearer abc123" to "abc123"
 
+    let decoded;
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id).select('+passwordVersion');
-        if(!user) {
-            return res.status(401).json({ message: "User no longer exists" });
-        }
-        
-        if (user.isActive === false) {
-            return res.status(403).json({ message: 'Account is deactivated' });
-        }
-        if ((decoded.passwordVersion ?? 0) !== (user.passwordVersion ?? 0)) {
-            return res.status(401).json({ message: 'Password changed. Sign in again.' });
-        }
-
-        req.user = user; 
-        next();
-    } catch (err) {
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
         return res.status(401).json({ message: "Invalid or expired token" });
     }
+    const user = await User.findById(decoded.id).select('+passwordVersion');
+    if(!user) {
+        return res.status(401).json({ message: "User no longer exists" });
+    }
+    
+    if (user.isActive === false) {
+        return res.status(403).json({ message: 'Account is deactivated' });
+    }
+    if ((decoded.passwordVersion ?? 0) !== (user.passwordVersion ?? 0)) {
+        return res.status(401).json({ message: 'Password changed. Sign in again.' });
+    }
+
+    req.user = user; 
+    next();
 };
 
 const authorize = (roles) => {

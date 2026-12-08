@@ -25,3 +25,9 @@ desktop.ini
 *.log
 npm-debug.log*
 logs
+
+# Craft Anything helper files
+app/
+craft.json
+checks/
+investigation.cany

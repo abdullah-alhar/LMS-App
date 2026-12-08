@@ -25,6 +25,7 @@ export default function EnrollInCourseScreen() {
   const [busy, setBusy] = useState(false);
   const [enrolled, setEnrolled] = useState(false);
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -40,7 +41,7 @@ export default function EnrollInCourseScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [courseId]);
+  }, [courseId, reload]);
 
   const submit = async () => {
     if (!key.trim()) {
@@ -67,7 +68,10 @@ export default function EnrollInCourseScreen() {
         <LumenBackHeader title="Enroll in course" backHref="/browse-courses" backLabel="Back to courses" largeTitle />
 
         {error ? (
-          <ErrorState message={error}>
+          <ErrorState message={error} onRetry={() => {
+            setError('');
+            setReload((n) => n + 1);
+          }}>
             <Link href="/browse-courses" dismissTo style={styles.textButtonLabel}>Back to courses</Link>
           </ErrorState>
         ) : !course ? (

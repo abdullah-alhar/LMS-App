@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import ThemeSwitch from '../components/ThemeSwitch';
+import { useLumenColors } from '../styles';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -12,6 +14,8 @@ import getRouteParam from '../utils/getRouteParam';
 const initialPlayback = { currentTime: 0, playing: false, muted: false, playbackRate: 1 };
 
 export default function PrivateVideoScreen() {
+  const colors = useLumenColors();
+  const local = useMemo(() => makeStyles(colors), [colors]);
   const params = useLocalSearchParams();
   const courseId = getRouteParam(params.courseId);
   const materialId = getRouteParam(params.materialId);
@@ -27,16 +31,23 @@ export default function PrivateVideoScreen() {
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    let processingChecks = 0;
 
     const load = async () => {
       try {
         const { data, status } = await getPrivatePlayback(courseId, materialId, controller.signal);
         if (controller.signal.aborted) return;
         if (status === 202) {
+          if (++processingChecks >= 8) {
+            setPlayback(null);
+            setError('This video is still processing. Try again in a moment.');
+            return;
+          }
           setMessage(data.message);
           timer = setTimeout(load, 8000);
           return;
         }
+        processingChecks = 0;
         setPlayback({ ...data, resume: { ...progress.current } });
         const refreshIn = Math.max(1000, data.expiresAt - Date.now() - 30000);
         timer = setTimeout(load, refreshIn);
@@ -69,7 +80,7 @@ export default function PrivateVideoScreen() {
           style={local.backBtn}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         >
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#F8F9FF" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
             <Path d="m15 18-6-6 6-6" />
           </Svg>
         </Pressable>
@@ -81,6 +92,7 @@ export default function PrivateVideoScreen() {
           </Text>
         </View>
 
+        <ThemeSwitch />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open video settings"
@@ -123,24 +135,24 @@ export default function PrivateVideoScreen() {
   );
 }
 
-const local = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#031427', paddingHorizontal: 20, paddingTop: 16 },
+const makeStyles = (colors) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.page, paddingHorizontal: 20, paddingTop: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
   backBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(11, 28, 48, 0.85)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(147, 204, 255, 0.24)',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleWrap: { flex: 1, alignItems: 'center', minWidth: 0 },
-  eyebrow: { fontFamily: 'LumenMono', fontSize: 10, letterSpacing: 0.6, color: '#93CCFF' },
-  title: { fontFamily: 'LumenDisplay', fontSize: 17, color: '#F8F9FF' },
+  eyebrow: { fontFamily: 'LumenMono', fontSize: 10, letterSpacing: 0.6, color: colors.primary },
+  title: { fontFamily: 'LumenDisplay', fontSize: 17, color: colors.text },
   gearBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#54B3F8', alignItems: 'center', justifyContent: 'center' },
   scrollContent: { paddingBottom: 32 },
   loadingWrap: { gap: 14, paddingTop: 8 },
-  loadingMsg: { fontFamily: 'LumenMono', fontSize: 12, color: '#9CACC5', textAlign: 'center' },
+  loadingMsg: { fontFamily: 'LumenMono', fontSize: 12, color: colors.mutedText, textAlign: 'center' },
 });

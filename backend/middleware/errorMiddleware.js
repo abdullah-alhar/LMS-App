@@ -4,6 +4,17 @@ const notFound = (req, res, next) => {
 };
 // Every error ends up here
 const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const connectionErrors = [
+    'MongoNetworkError', 'MongoNetworkTimeoutError', 'MongoServerSelectionError',
+    'MongooseServerSelectionError', 'MongoNotConnectedError', 'MongoTopologyClosedError',
+    'MongoServerClosedError', 'MongoPoolClearedError',
+  ];
+  if (connectionErrors.includes(err.name) ||
+      (err.name === 'MongooseError' && /buffering timed out/.test(err.message)) ||
+      err.hasErrorLabel?.('ResetPool')) {
+    return res.status(503).json({ message: 'Database temporarily unavailable. Please try again.' });
+  }
   // 1. The model's rules failed (required, minlength, match, enum)
   if (err.name === 'ValidationError') {
     const messages = Object.values(err.errors).map((e) =>
@@ -14,7 +25,7 @@ const errorHandler = (err, req, res, next) => {
 
   // 2. A duplicate value in a unique field (e.g. email)
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyValue || err.keyPattern || {})[0] || 'Value';
     return res.status(409).json({ message: `${field} already exists` });
   }
 
@@ -33,7 +44,7 @@ const errorHandler = (err, req, res, next) => {
     const message = err.code === 'LIMIT_FILE_SIZE'
       ? 'File is too large (max 10 MB)'
       : err.message;
-    return res.status(400).json({ message });
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ message });
   }
 
   // Our own errors that carry a status code (e.g. wrong file type)

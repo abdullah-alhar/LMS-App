@@ -39,6 +39,9 @@ export default function TakeQuizScreen() {
   const [error, setError] = useState('');
   const submittingRef = useRef(false);
 
+  const latestAnswers = useRef([]);
+  const timedOut = useRef(false);
+
   const loadQuiz = useCallback(async () => {
     if (!quizId) {
       setError('Quiz not specified.');
@@ -49,7 +52,7 @@ export default function TakeQuizScreen() {
     setError('');
     try {
       const quizResponse = await getQuiz(quizId);
-      setQuiz(quizResponse.data);
+
       try {
         const attemptResponse = await getMyQuizAttempt(quizId);
         setAttempt(attemptResponse.data);
@@ -61,7 +64,9 @@ export default function TakeQuizScreen() {
         setAttempt(null);
         setAttemptStatus('ready');
       }
+      setQuiz(quizResponse.data);
     } catch (loadError) {
+      setQuiz(null);
       setError(getErrorMessage(loadError, 'Could not load quiz'));
     } finally {
       setLoading(false);
@@ -79,9 +84,9 @@ export default function TakeQuizScreen() {
     setSubmitting(true);
     setError('');
     try {
-      const response = await submitQuiz(quizId, answers);
+      const response = await submitQuiz(quizId, latestAnswers.current);
       setResult(response.data);
-      await clearQuizDraft(quizId);
+      await clearQuizDraft(attempt._id).catch(() => setError('Your attempt is finished, but the saved draft could not be removed.'));
       setAttemptStatus('submitted');
       setAttempt((current) => ({
         ...current,
@@ -90,17 +95,20 @@ export default function TakeQuizScreen() {
         totalMarks: response.data.totalMarks,
       }));
     } catch (submitError) {
-      if (submitError.response?.data?.message?.startsWith('Time is up')) {
-        await clearQuizDraft(quizId);
+      if (submitError.response?.status === 409) {
+        await loadQuiz();
+      } else if (submitError.response?.data?.message?.startsWith('Time is up')) {
+        await clearQuizDraft(attempt._id).catch(() => setError('Your attempt is finished, but the saved draft could not be removed.'));
         setAttemptStatus('expired');
         setAttempt((current) => ({ ...current, status: 'expired' }));
       } else {
         setError(getErrorMessage(submitError, 'Could not submit quiz'));
       }
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [answers, quiz, quizId]);
+  }, [attempt, quiz, quizId, loadQuiz]);
 
   useEffect(() => {
     if (attemptStatus !== 'in-progress' || !endsAt) return undefined;
@@ -108,7 +116,10 @@ export default function TakeQuizScreen() {
     const updateTimer = () => {
       const remaining = Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000));
       setSecondsLeft(remaining);
-      if (remaining === 0) submitAnswers();
+      if (remaining === 0 && !timedOut.current) {
+        timedOut.current = true;
+        submitAnswers();
+      }
     };
 
     updateTimer();
@@ -128,10 +139,11 @@ export default function TakeQuizScreen() {
       const response = await startQuiz(quizId, quizKey.trim() || undefined);
       setQuiz(response.data.quiz);
       setAttempt({ _id: response.data.attemptId, status: 'in-progress' });
-      const savedAnswers = await getQuizDraft(quizId, response.data.quiz.questions.length);
+      const savedAnswers = await getQuizDraft(response.data.attemptId, response.data.quiz.questions.length);
       const nextAnswers = savedAnswers || response.data.quiz.questions.map(() => null);
       setAnswers(nextAnswers);
-      await saveQuizDraft(quizId, nextAnswers);
+      latestAnswers.current = nextAnswers;
+      timedOut.current = false;
       setEndsAt(response.data.endsAt);
       setSecondsLeft(Math.max(0, Math.ceil((new Date(response.data.endsAt).getTime() - Date.now()) / 1000)));
       setAttemptStatus('in-progress');
@@ -147,9 +159,11 @@ export default function TakeQuizScreen() {
   const courseCode = typeof quiz?.course === 'object' ? quiz.course.code : '';
 
   const updateAnswer = (questionIndex, selectedAnswer) => {
-    const nextAnswers = answers.map((answer, index) => (index === questionIndex ? selectedAnswer : answer));
+    if (submittingRef.current) return;
+    const nextAnswers = latestAnswers.current.map((answer, index) => (index === questionIndex ? selectedAnswer : answer));
     setAnswers(nextAnswers);
-    void saveQuizDraft(quizId, nextAnswers);
+    latestAnswers.current = nextAnswers;
+    saveQuizDraft(attempt._id, nextAnswers).catch(() => setError('Your latest answers could not be saved on this device. Keep the quiz open.'));
   };
 
   const timerPill = quiz ? (
@@ -200,6 +214,7 @@ export default function TakeQuizScreen() {
               </Link>
             </View>
 
+            {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
             {result.review.map((item, index) => (
               <View key={`review-${index}`} style={[local.glassCard, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
                 <Text style={[local.monoCode, { color: item.isCorrect ? colors.success : colors.danger }]}>

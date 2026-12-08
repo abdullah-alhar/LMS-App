@@ -5,7 +5,15 @@ const SESSION_TOKEN_KEY = 'token';
 export async function getSession() {
   const stored = await SecureStore.getItemAsync(SESSION_TOKEN_KEY);
   if (!stored) return null;
-  return stored.startsWith('{') ? JSON.parse(stored) : { token: stored };
+  if (!stored.startsWith('{')) return { token: stored };
+  try {
+    const session = JSON.parse(stored);
+    if (typeof session.token === 'string' && session.token) return session;
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  await clearSessionToken();
+  return null;
 }
 
 export const getSessionToken = async () => (await getSession())?.token ?? null;

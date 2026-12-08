@@ -42,9 +42,7 @@ export default function BrowseCoursesScreen() {
       });
       hasLoadedRef.current = true;
     } catch (err) {
-      if (!hasLoadedRef.current) {
-        setError(getErrorMessage(err, 'Could not load courses.'));
-      }
+      setError(getErrorMessage(err, 'Could not load courses.'));
     } finally {
       setLoading(false);
     }
@@ -359,7 +357,7 @@ const local = StyleSheet.create({
   actionPillText: { fontFamily: 'LumenDisplay', fontSize: 13, fontWeight: '700' },
   lecCard: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   lecBanner: { height: 128, width: '100%', position: 'relative', backgroundColor: '#031427' },
-  lecBannerGrad: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(3, 20, 39, 0.35)' },
+  lecBannerGrad: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(3, 20, 39, 0.35)' },
   lecCodeBadge: {
     position: 'absolute',
     top: 12,

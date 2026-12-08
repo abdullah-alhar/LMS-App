@@ -44,10 +44,10 @@ export default function ForgotPasswordScreen() {
       heroArt={forgotPasswordArt}
       backHref="/login"
       backLabel="Back to Login"
-      heading="Recover access to your "
+      heading={"Recover access to your\n"}
       accentText="learning workspace"
       headingAfter="."
-      heroMinHeight={236}
+      heroMinHeight={252}
     >
       <View style={local.content}>
         <View style={local.titleWrap}>
@@ -64,7 +64,7 @@ export default function ForgotPasswordScreen() {
         {message ? (
           <View
             accessibilityLiveRegion="polite"
-            style={[local.feedbackBox, { backgroundColor: colors.softSurface, borderColor: colors.border }]}
+            style={[local.feedbackBox, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}
           >
             <Text style={[local.feedbackText, { color: colors.text }]}>{message}</Text>
           </View>
@@ -92,7 +92,7 @@ export default function ForgotPasswordScreen() {
         ) : (
           <View style={local.fieldGroup}>
             <Text style={[local.monoLabel, { color: colors.mutedText }]}>EMAIL</Text>
-            <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
+            <View style={[local.inputShell, { backgroundColor: colors.softSurface, borderColor: colors.inputBorder }]}>
               <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.mutedText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
                 <Rect width={20} height={16} x={2} y={4} rx={2} />
                 <Path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />

@@ -10,11 +10,11 @@ export default function ErrorState({ title, message, onRetry, children }) {
       {onRetry ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Try again"
+          accessibilityLabel="Retry"
           style={styles.button}
           onPress={onRetry}
         >
-          <Text style={styles.buttonText}>Try again</Text>
+          <Text style={styles.buttonText}>Retry</Text>
         </Pressable>
       ) : null}
       {children}

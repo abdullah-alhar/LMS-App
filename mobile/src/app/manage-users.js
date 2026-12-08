@@ -43,9 +43,7 @@ export default function ManageUsersScreen() {
       hasLoadedRef.current = true;
       setHasLoaded(true);
     } catch (err) {
-      if (!hasLoadedRef.current) {
-        setLoadError(getErrorMessage(err, 'Could not load users'));
-      }
+      setLoadError(getErrorMessage(err, 'Could not load users'));
     } finally {
       setLoading(false);
     }

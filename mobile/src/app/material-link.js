@@ -93,6 +93,8 @@ export default function MaterialLinkScreen() {
                 setHost(webUrl(state.url)?.hostname || '');
                 setHistory({ canGoBack: state.canGoBack, canGoForward: state.canGoForward });
               }}
+              startInLoadingState
+              onHttpError={() => setError('The website could not open this page. Please try again.')}
               onError={() => setError('Could not load this page. Check your connection and try again.')}
               onRenderProcessGone={() => setError('This page stopped responding. Reload to try again.')}
               onContentProcessDidTerminate={() => setError('This page stopped responding. Reload to try again.')}

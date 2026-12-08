@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import DriftingBackdrop from './DriftingBackdrop';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useLumenColors, useLumenTheme } from '../styles';
 
@@ -8,8 +8,9 @@ export default function LumenBackdrop() {
   const dark = mode === 'dark';
 
   return (
-    <View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, { backgroundColor: colors.page }]}>
+    <DriftingBackdrop duration={18000}>
       <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="none">
+        <Rect width="390" height="844" fill={colors.page} />
         <Defs>
           <RadialGradient id="lumen-bg-sky" cx="90%" cy="4%" rx="55%" ry="42%">
             <Stop offset="0" stopColor="#54B3F8" stopOpacity={dark ? 0.18 : 0.22} />
@@ -23,6 +24,6 @@ export default function LumenBackdrop() {
         <Rect width="390" height="844" fill="url(#lumen-bg-sky)" />
         <Rect width="390" height="844" fill="url(#lumen-bg-indigo)" />
       </Svg>
-    </View>
+    </DriftingBackdrop>
   );
 }

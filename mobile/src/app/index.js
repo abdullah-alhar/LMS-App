@@ -1,176 +1,98 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
+import ThemeSwitch from '../components/ThemeSwitch';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import LumenOrbit from '../components/LumenOrbit';
-import { useLumenTheme } from '../styles';
+import DriftingBackdrop from '../components/DriftingBackdrop';
 import { splashArt } from '../styles/lumenArtwork';
 import { getCurrentUser } from '../services/authService';
-import { clearSessionToken, getSession } from '../services/sessionStorage';
-
-const LETTERS = ['L', 'U', 'M', 'E', 'N'];
+import ErrorState from '../components/ErrorState';
+import getErrorMessage from '../utils/getErrorMessage';
+import { getSession } from '../services/sessionStorage';
 
 export default function SplashScreen() {
-  const { reduceMotion } = useLumenTheme();
-  const [spin] = useState(() => new Animated.Value(0));
-  const [halo] = useState(() => new Animated.Value(0.7));
-  const [exit] = useState(() => new Animated.Value(0));
-  const navigatedRef = useRef(false);
-  const destinationRef = useRef(null);
+  const leaving = useRef(false);
 
-  useEffect(() => {
-    if (reduceMotion) return;
-    const orbitAnim = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    const haloAnim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(halo, { toValue: 1, duration: 2400, useNativeDriver: true }),
-        Animated.timing(halo, { toValue: 0.7, duration: 2400, useNativeDriver: true }),
-      ]),
-    );
-    orbitAnim.start();
-    haloAnim.start();
-    return () => {
-      orbitAnim.stop();
-      haloAnim.stop();
-    };
-  }, [halo, reduceMotion, spin]);
-
-  const navigateNow = (target) => {
-    if (navigatedRef.current || !target) return;
-    navigatedRef.current = true;
-    if (reduceMotion) {
-      router.replace(target);
-      return;
-    }
-    Animated.timing(exit, {
-      toValue: 1,
-      duration: 320,
-      easing: Easing.bezier(0.7, 0, 0.25, 1),
-      useNativeDriver: true,
-    }).start(() => router.replace(target));
-  };
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const advance = useRef(null);
 
   useEffect(() => {
     let active = true;
-    const resolveRoute = async () => {
+
+    async function destination() {
       try {
         const session = await getSession();
-        if (!session?.token) return '/get-started';
-        await getCurrentUser();
-        return '/home';
-      } catch (error) {
-        if (error?.response?.status === 401) {
-          await clearSessionToken().catch(() => {});
+        if (active && session?.token) {
+          await getCurrentUser();
+          return '/home';
         }
-        return '/login';
+      } catch (error) {
+        if (active && error?.response?.status !== 401) setError(getErrorMessage(error, 'Could not check your saved login'));
+        return null;
       }
+      return '/get-started';
+    }
+
+    const route = destination();
+    advance.current = async () => {
+      const next = await route;
+      if (!next || !active || leaving.current) return;
+      leaving.current = true;
+      router.replace(next);
     };
-
-    const routePromise = resolveRoute().then((target) => {
-      if (active) destinationRef.current = target;
-      return target;
-    });
-
-    const minDelay = new Promise((resolve) => setTimeout(resolve, 900));
-    Promise.all([routePromise, minDelay]).then(([target]) => {
-      if (active) navigateNow(target);
-    });
+    const timer = setTimeout(advance.current, 1500);
 
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [retry]);
 
-  const scale = exit.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-  const opacity = exit.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  if (error) return <SafeAreaView style={styles.page}><ErrorState message={error} onRetry={() => {
+    setError('');
+    setRetry((value) => value + 1);
+  }} /></SafeAreaView>;
 
   return (
-    <Pressable
-      accessibilityLabel="Lumen"
-      onPress={() => destinationRef.current && navigateNow(destinationRef.current)}
-      style={styles.page}
-    >
-      <Animated.View style={[styles.stage, { transform: [{ scale }], opacity }]}>
-        <LumenOrbit style={StyleSheet.absoluteFill} />
-        <Image source={splashArt} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" accessible={false} />
-        <View style={styles.vignette} pointerEvents="none" />
-        <Animated.View style={[styles.halo, { opacity: halo }]} pointerEvents="none" />
-        <Animated.View
-          style={[
-            styles.orbit,
-            {
-              transform: [
-                {
-                  rotate: spin.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', '360deg'],
-                  }),
-                },
-              ],
-            },
-          ]}
-          pointerEvents="none"
-        >
-          <View style={styles.node} />
-        </Animated.View>
-        <View accessibilityRole="header" accessibilityLabel="Lumen" style={styles.wordmarkRow}>
-          {LETTERS.map((letter) => (
-            <Text key={letter} style={styles.brand}>
-              {letter}
-            </Text>
-          ))}
-        </View>
-      </Animated.View>
-    </Pressable>
+    <View style={styles.page}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Lumen"
+        accessibilityHint="Continues to Lumen"
+        onPress={() => advance.current?.()}
+        style={styles.stage}
+      >
+        <DriftingBackdrop duration={16000} testID="splash-backdrop">
+          <Image source={splashArt} style={styles.art} resizeMode="cover" accessible={false} />
+        </DriftingBackdrop>
+        <Text accessibilityRole="header" style={styles.brand}>LUMEN</Text>
+      </Pressable>
+      <SafeAreaView pointerEvents="box-none" edges={['top']} style={styles.themeArea}>
+        <ThemeSwitch onDarkSurface />
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#031427' },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  vignette: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(3, 20, 39, 0.52)',
-  },
-  halo: {
-    position: 'absolute',
-    width: 240,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(84, 179, 248, 0.16)',
-  },
-  orbit: {
-    position: 'absolute',
-    width: 224,
-    height: 224,
-    borderRadius: 112,
-    borderWidth: 1,
-    borderColor: 'rgba(147,204,255,0.38)',
+  page: { flex: 1 },
+  themeArea: { position: 'absolute', top: 0, right: 20, marginTop: 8 },
+  stage: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#031427',
   },
-  node: {
-    position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#54B3F8',
-    top: 12,
-    right: 49,
-  },
-  wordmarkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  art: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   brand: {
     color: '#F8F9FF',
-    fontSize: 48,
-    lineHeight: 52,
+    fontSize: 56,
+    lineHeight: 56,
     fontFamily: 'LumenDisplay',
-    letterSpacing: 2,
+    letterSpacing: -2.24,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });

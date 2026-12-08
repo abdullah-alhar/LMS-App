@@ -22,7 +22,6 @@ import {
   leaveCourse,
   updateCourse,
 } from '../../services/courseService';
-import { clearSessionToken } from '../../services/sessionStorage';
 import { saveRecentCourse } from '../../services/recentCourseStorage';
 import { courseCoverSource } from '../../styles/lumenArtwork';
 import getRouteParam from '../../utils/getRouteParam';
@@ -88,12 +87,7 @@ export default function CourseDetailScreen() {
         }
       }
     } catch (requestError) {
-      if (requestError.response?.status === 401) {
-        await clearSessionToken();
-        router.replace('/login');
-      } else {
-        setError(getErrorMessage(requestError, 'Could not load course'));
-      }
+      setError(getErrorMessage(requestError, 'Could not load course'));
     } finally {
       setLoading(false);
     }
@@ -106,7 +100,7 @@ export default function CourseDetailScreen() {
 
   useEffect(() => {
     if (isEnrolled && user?.role === 'student' && user._id && courseId) {
-      saveRecentCourse(user._id, courseId).catch(() => {});
+      saveRecentCourse(user._id, courseId).catch(() => setMessage('Could not save your recent course on this device.'));
     }
   }, [courseId, isEnrolled, user]);
 
@@ -164,10 +158,13 @@ export default function CourseDetailScreen() {
     }
   };
 
-  const copyEnrolKey = () => {
+  const copyEnrolKey = async () => {
     if (!course?.enrolKey) return;
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(course.enrolKey).catch(() => {});
+    try {
+      await navigator.clipboard.writeText(course.enrolKey);
+    } catch {
+      setMessage('Could not copy the enrollment code. You can copy it manually.');
+      return;
     }
     setCopiedKey(true);
     setTimeout(() => setCopiedKey(false), 1800);
@@ -298,7 +295,7 @@ export default function CourseDetailScreen() {
             ) : null}
 
             {!editMode && isManager && activeTab === 'Students' ? (
-              <EnrolledStudentsList students={students} error={studentsError} />
+              studentsError ? <ErrorState message={studentsError} onRetry={loadCourse} /> : <EnrolledStudentsList students={students} />
             ) : null}
 
             {!editMode && isManager && activeTab === 'Details' ? (

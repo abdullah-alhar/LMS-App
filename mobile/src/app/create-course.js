@@ -1,3 +1,4 @@
+import ErrorState from '../components/ErrorState';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
@@ -36,6 +37,7 @@ export default function CreateCourseScreen() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [copied, setCopied] = useState(false);
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true;
     getCurrentUser()
@@ -56,7 +58,7 @@ export default function CreateCourseScreen() {
         if (active) setMessage(getErrorMessage(error, 'Could not load course settings.'));
       });
     return () => { active = false; };
-  }, []);
+  }, [reload]);
 
   const chooseThumbnail = async () => {
     setMessage('');
@@ -81,9 +83,12 @@ export default function CreateCourseScreen() {
     }
   };
 
-  const handleCopy = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(enrolKey.trim()).catch(() => {});
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(enrolKey.trim());
+    } catch {
+      setMessage('Could not copy the enrollment code. You can copy it manually.');
+      return;
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -133,7 +138,12 @@ export default function CreateCourseScreen() {
           backLabel="Back to courses"
         />
 
-        {!account && !message ? (
+        {!account && message ? (
+          <ErrorState message={message} onRetry={() => {
+            setMessage('');
+            setReload((n) => n + 1);
+          }} />
+        ) : !account ? (
           <ContentSkeleton count={2} />
         ) : (
           <>

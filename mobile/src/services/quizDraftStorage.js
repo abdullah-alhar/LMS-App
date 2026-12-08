@@ -1,32 +1,26 @@
 import * as SecureStore from 'expo-secure-store';
 
-const draftKey = (quizId) => `quiz-draft:${quizId}`;
+// The server assigns one attempt per student and quiz.
+const draftKey = (attemptId) => `quiz-draft.${attemptId}`;
+let pending = Promise.resolve();
 
-export const getQuizDraft = async (quizId, questionCount) => {
-  try {
-    const savedDraft = await SecureStore.getItemAsync(draftKey(quizId));
-    if (!savedDraft) return null;
+function inOrder(operation) {
+  pending = pending.then(operation, operation);
+  return pending;
+}
 
-    const answers = JSON.parse(savedDraft);
-    if (!Array.isArray(answers) || answers.length !== questionCount) return null;
-    return answers;
-  } catch {
-    return null;
+export const getQuizDraft = (attemptId, questionCount) => inOrder(async () => {
+  const saved = await SecureStore.getItemAsync(draftKey(attemptId));
+  if (saved === null) return null;
+  const answers = JSON.parse(saved);
+  if (!Array.isArray(answers) || answers.length !== questionCount) {
+    throw new Error('The saved answers could not be restored.');
   }
-};
+  return answers;
+});
 
-export const saveQuizDraft = async (quizId, answers) => {
-  try {
-    await SecureStore.setItemAsync(draftKey(quizId), JSON.stringify(answers));
-  } catch {
-    // Keep the active quiz usable if local storage is unavailable.
-  }
-};
+export const saveQuizDraft = (attemptId, answers) =>
+  inOrder(() => SecureStore.setItemAsync(draftKey(attemptId), JSON.stringify(answers)));
 
-export const clearQuizDraft = async (quizId) => {
-  try {
-    await SecureStore.deleteItemAsync(draftKey(quizId));
-  } catch {
-    // A finished attempt can still be shown if local cleanup fails.
-  }
-};
+export const clearQuizDraft = (attemptId) =>
+  inOrder(() => SecureStore.deleteItemAsync(draftKey(attemptId)));

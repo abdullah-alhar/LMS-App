@@ -11,8 +11,12 @@ const register = async (req, res) => {
         return res.status(403).json({ message: 'cannot register as admin' });
     }
 
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+        return res.status(400).json({ message: 'Email and password are required' });
+    }
+
     //email can't be existing
-    const exists = await User.findOne({ email: email?.toLowerCase().trim() });
+    const exists = await User.findOne({ email: email.toLowerCase().trim() });
     if (exists) {
         return res.status(409).json({ message: 'Email already registered' });
     }
@@ -38,12 +42,12 @@ const login = async (req, res) => {
     const { email, password } = req.body || {}; //no body = empty object
 
     //both filds are required
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
         return res.status(400).json({ message: 'Email and password are required' });
     }
 
     //find the user and password check
-    const user = await User.findOne({ email: email?.toLowerCase().trim() }).select('+password +passwordVersion');
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password +passwordVersion');
 
     //for no user or wrong password
     if (!user || !(await bcrypt.compare(password, user.password))) {
